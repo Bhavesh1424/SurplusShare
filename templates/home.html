@@ -39,6 +39,66 @@
       </div>
     </div>
   </section>
+
+  <!-- About Us -->
+  <section id="about-us" class="about-band" aria-label="About SurplusShare">
+    <div class="container">
+      <div class="about-top">
+        <div>
+          <div class="about-eyebrow">
+            <span class="about-eyebrow-dot" aria-hidden="true"></span>
+            About Us
+          </div>
+          <h2 class="about-heading">Good food deserves a second destination.</h2>
+        </div>
+
+        <div class="about-story">
+          <p>
+            <strong>SurplusShare</strong> is a community food-rescue platform built for <strong>Kalyan-Dombivli and the wider Mumbai Metropolitan Region</strong>. Every day, restaurants, caterers, hostel messes, and households are left with safe, freshly cooked meals—while nearby shelters and families go without.
+          </p>
+          <p>
+            Because cooked food stays safe for only a few hours, slow phone calls and forwarded chat messages often fail. We provide one live, time-limited board where verified NGOs and volunteers can claim nearby surplus with certainty before it spoils.
+          </p>
+
+          <div class="about-actions">
+            <a href="{{ url_for('how_it_works') }}" class="btn btn-primary">Explore how it works</a>
+            <a href="{{ url_for('impact_dashboard') }}" class="btn btn-outline">View community impact</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="about-pillars">
+        <div class="about-pillar">
+          <span class="about-pillar-tag">01 · Time-Critical Rescue</span>
+          <h3>Safe-window matching</h3>
+          <p>Every listing displays its prepared time and best-before window, automatically disappearing once expired so only safe food is shared.</p>
+        </div>
+
+        <div class="about-pillar">
+          <span class="about-pillar-tag">02 · Trust &amp; Privacy</span>
+          <h3>Admin-verified receivers</h3>
+          <p>Only verified NGOs and volunteer groups can claim listings, and exact pickup addresses stay private until a claim is locked.</p>
+        </div>
+
+        <div class="about-pillar">
+          <span class="about-pillar-tag">03 · Global Goals, Local Action</span>
+          <h3>Aligned with UN SDGs</h3>
+          <p>Built to advance UN SDG 12 (Target 12.3: halve food waste) and SDG 2 (Zero Hunger) through transparent, measurable local pickups.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <img src="{{ url_for('static', filename='img/surplusshare-logo.png') }}" alt="SurplusShare" class="footer-brand-logo">
+        <span>Community Food Rescue Pilot (Kalyan-Dombivli &amp; MMR)</span>
+      </div>
+      <span>Supporting UN SDG 2 (Zero Hunger) &amp; SDG 12 (Target 12.3)</span>
+    </div>
+  </footer>
 {% endblock %}
 
 {% block scripts %}

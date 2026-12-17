@@ -17,6 +17,7 @@
 
       <nav class="nav-links" aria-label="Primary">
         <a href="{{ url_for('home') }}" class="{% if request.endpoint == 'home' %}is-active{% endif %}">Home</a>
+        <a href="{{ url_for('home') }}#about-us">About us</a>
         <a href="{{ url_for('how_it_works') }}" class="{% if request.endpoint == 'how_it_works' %}is-active{% endif %}">How it works</a>
         <a href="{{ url_for('impact_dashboard') }}" class="{% if request.endpoint == 'impact_dashboard' %}is-active{% endif %}">Impact</a>
         {% if g.user %}
@@ -63,6 +64,7 @@
 
     <nav class="mobile-subnav" aria-label="Mobile navigation">
       <a href="{{ url_for('home') }}" class="{% if request.endpoint == 'home' %}is-active{% endif %}">Home</a>
+      <a href="{{ url_for('home') }}#about-us">About us</a>
       <a href="{{ url_for('how_it_works') }}" class="{% if request.endpoint == 'how_it_works' %}is-active{% endif %}">How it works</a>
       <a href="{{ url_for('impact_dashboard') }}" class="{% if request.endpoint == 'impact_dashboard' %}is-active{% endif %}">Impact</a>
       {% if g.user %}

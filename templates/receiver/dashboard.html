@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Receiver Dashboard — SurplusShare{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="dash-header">
+      <div>
+        <span class="pill-badge {% if g.user.is_verified %}pill-verified{% else %}pill-pending{% endif %}">
+          {% if g.user.is_verified %}Verified Receiver{% else %}Pending Admin Verification{% endif %}
+        </span>
+        <h1>Welcome, {{ g.user.organization_name or g.user.name }}</h1>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="{{ url_for('listings.my_claims') }}" class="btn btn-outline">My claims ({{ active_claims }})</a>
+        <a href="{{ url_for('listings.live_board') }}" class="btn btn-primary">Browse live board</a>
+      </div>
+    </div>
+
+    {% if not g.user.is_verified %}
+      <div class="flash flash-warning" style="margin-bottom:24px;">
+        Your receiver account is waiting for admin verification. You can preview the live board now, and claiming unlocks once an admin marks your profile verified.
+      </div>
+    {% endif %}
+
+    <div class="kpi-strip">
+      <div class="kpi-box">
+        <strong>{{ available_count }}</strong>
+        <span>Available listings now</span>
+      </div>
+      <div class="kpi-box">
+        <strong>{{ active_claims }}</strong>
+        <span>Active claims</span>
+      </div>
+      <div class="kpi-box">
+        <strong>{{ meals_received }}</strong>
+        <span>Meals collected ({{ collected_count }} pickups)</span>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="dash-card">
+        <h2>Receiver Profile</h2>
+        <p><strong>Contact:</strong> {{ g.user.name }}</p>
+        <p style="margin-top:6px;"><strong>Area:</strong> {{ g.user.area }}</p>
+        <p style="margin-top:6px;"><strong>Phone:</strong> {{ g.user.phone }}</p>
+      </div>
+      <div class="dash-card">
+        <h2>Live Food Board</h2>
+        <p>View Available, unexpired surplus listings sorted soonest-expiry first.</p>
+        <a href="{{ url_for('listings.live_board') }}" class="btn btn-outline" style="margin-top:14px;">Open live board</a>
+      </div>
+      <div class="dash-card">
+        <h2>My Claims</h2>
+        <p>Check private pickup addresses, release claims before expiry, or mark pickups collected.</p>
+        <a href="{{ url_for('listings.my_claims') }}" class="btn btn-outline" style="margin-top:14px;">Open my claims</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Sign up — SurplusShare{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    <form method="post" action="{{ url_for('auth.signup') }}" class="login-form-card" style="max-width:500px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <h1>Create account</h1>
+      <p class="auth-sub">Join SurplusShare as a food donor or verified community receiver.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" style="margin-bottom:4px;">
+            {% for category, msg in messages %}
+              <div class="flash flash-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="login-flex-col">
+        <label>I am signing up as</label>
+        <div class="role-picker">
+          <label class="role-option">
+            <input type="radio" name="role" value="donor" {% if form_data.role == 'donor' %}checked{% endif %}>
+            <span>
+              <strong>Donor</strong>
+              <small>Kitchen, caterer, hostel, home</small>
+            </span>
+          </label>
+          <label class="role-option">
+            <input type="radio" name="role" value="receiver" {% if form_data.role == 'receiver' %}checked{% endif %}>
+            <span>
+              <strong>Receiver</strong>
+              <small>NGO, shelter, volunteer</small>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="login-flex-col">
+        <label for="name">Full name</label>
+        <div class="input-form-box">
+          <svg height="19" width="19" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z"/>
+          </svg>
+          <input id="name" name="name" type="text" class="input-form-input" placeholder="Enter your full name" required minlength="2" maxlength="120" value="{{ form_data.name }}">
+        </div>
+      </div>
+
+      <div class="login-flex-col">
+        <label for="organization_name" id="org-label">Organization / Kitchen name</label>
+        <div class="input-form-box">
+          <svg height="19" width="19" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M4 21V7l8-4 8 4v14h-5v-6H9v6H4zm7-9h2v-2h-2v2z"/>
+          </svg>
+          <input id="organization_name" name="organization_name" type="text" class="input-form-input" maxlength="150" value="{{ form_data.organization_name }}" placeholder="e.g., Hope Shelter or Spice Garden">
+        </div>
+        <p class="field-hint" id="org-hint">Required for Receivers so admins can verify your NGO or volunteer group.</p>
+      </div>
+
+      <div class="login-flex-col">
+        <label for="email">Email</label>
+        <div class="input-form-box">
+          <svg height="20" viewBox="0 0 32 32" width="20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="m30.853 13.87a15 15 0 0 0 -29.729 4.082 15.1 15.1 0 0 0 12.876 12.918 15.6 15.6 0 0 0 2.016.13 14.85 14.85 0 0 0 7.715-2.145 1 1 0 1 0 -1.031-1.711 13.007 13.007 0 1 1 5.458-6.529 2.149 2.149 0 0 1 -4.158-.759v-10.856a1 1 0 0 0 -2 0v1.726a8 8 0 1 0 .2 10.325 4.135 4.135 0 0 0 7.83.274 15.2 15.2 0 0 0 .823-7.455zm-14.853 8.13a6 6 0 1 1 6-6 6.006 6.006 0 0 1 -6 6z"/>
+          </svg>
+          <input id="email" name="email" type="email" class="input-form-input" placeholder="Enter your Email" required autocomplete="email" value="{{ form_data.email }}">
+        </div>
+      </div>
+
+      <div class="login-flex-col">
+        <label for="phone">Phone number</label>
+        <div class="input-form-box">
+          <svg height="19" width="19" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.85 21 3 13.15 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/>
+          </svg>
+          <input id="phone" name="phone" type="tel" class="input-form-input" placeholder="e.g., 9876543210" required minlength="8" maxlength="20" value="{{ form_data.phone }}">
+        </div>
+      </div>
+
+      <div class="login-flex-col">
+        <label for="area">Locality</label>
+        <div class="input-form-box">
+          <svg height="19" width="19" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5z"/>
+          </svg>
+          <select id="area" name="area" class="input-form-input" required>
+            {% for loc in localities %}
+              <option value="{{ loc }}" {% if form_data.area == loc %}selected{% endif %}>{{ loc }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="login-flex-col">
+        <label for="password">Password</label>
+        <div class="input-form-box">
+          <svg height="20" viewBox="-64 0 512 512" width="20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="m336 512h-288c-26.453125 0-48-21.523438-48-48v-224c0-26.476562 21.546875-48 48-48h288c26.453125 0 48 21.523438 48 48v224c0 26.476562-21.546875 48-48 48zm-288-288c-8.8125 0-16 7.167969-16 16v224c0 8.832031 7.1875 16 16 16h288c8.8125 0 16-7.167969 16-16v-224c0-8.832031-7.1875-16-16-16zm0 0"/>
+            <path d="m304 224c-8.832031 0-16-7.167969-16-16v-80c0-52.929688-43.070312-96-96-96s-96 43.070312-96 96v80c0 8.832031-7.167969 16-16 16s-16-7.167969-16-16v-80c0-70.59375 57.40625-128 128-128s128 57.40625 128 128v80c0 8.832031-7.167969 16-16 16zm0 0"/>
+          </svg>
+          <input id="password" name="password" type="password" class="input-form-input" placeholder="Create a Password (min 8 chars)" required minlength="8" autocomplete="new-password">
+          <button type="button" id="toggle-signup-password" class="eye-toggle-btn" aria-label="Show password" aria-pressed="false">
+            <svg viewBox="0 0 576 512" height="17" width="17" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM144 256a144 144 0 1 1 288 0 144 144 0 1 1 -288 0zm144-64c0 35.3-28.7 64-64 64c-7.1 0-13.9-1.2-20.3-3.3c-5.5-1.8-11.9 1.6-11.7 7.4c.3 6.9 1.3 13.8 3.2 20.7c13.7 51.2 66.4 81.6 117.6 67.9s81.6-66.4 67.9-117.6c-11.1-41.5-47.8-69.4-88.6-71.1c-5.8-.2-9.2 6.1-7.4 11.7c2.1 6.4 3.3 13.2 3.3 20.3z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="ss-fancy-btn ss-fancy-btn--primary ss-fancy-btn--block" style="margin-top:8px;">
+        <span class="ss-fancy-btn__label">Create account</span>
+        <span class="ss-fancy-btn__sheen" aria-hidden="true"></span>
+        <span class="ss-fancy-btn__c ss-fancy-btn__c--tl" aria-hidden="true"></span>
+        <span class="ss-fancy-btn__c ss-fancy-btn__c--tr" aria-hidden="true"></span>
+        <span class="ss-fancy-btn__c ss-fancy-btn__c--bl" aria-hidden="true"></span>
+        <span class="ss-fancy-btn__c ss-fancy-btn__c--br" aria-hidden="true"></span>
+      </button>
+
+      <p class="login-bottom-note">
+        Already have an account? <a href="{{ url_for('auth.login') }}" class="login-link-accent">Log In</a>
+      </p>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var radios = document.querySelectorAll('input[name="role"]');
+    var orgInput = document.getElementById('organization_name');
+    var orgLabel = document.getElementById('org-label');
+    var orgHint = document.getElementById('org-hint');
+
+    function syncRoleUI() {
+      var checked = document.querySelector('input[name="role"]:checked');
+      var isReceiver = checked && checked.value === 'receiver';
+      orgInput.required = isReceiver;
+      orgLabel.textContent = isReceiver
+        ? 'NGO / Shelter / Volunteer group name (Required)'
+        : 'Restaurant / Kitchen name (Optional)';
+      orgHint.textContent = isReceiver
+        ? 'Used by platform admins to verify your account before claiming listings.'
+        : 'Leave blank if donating from a household.';
+    }
+
+    radios.forEach(function (r) { r.addEventListener('change', syncRoleUI); });
+    syncRoleUI();
+
+    var pwd = document.getElementById('password');
+    var toggle = document.getElementById('toggle-signup-password');
+    if (pwd && toggle) {
+      toggle.addEventListener('click', function () {
+        var showing = pwd.type === 'text';
+        pwd.type = showing ? 'password' : 'text';
+        toggle.setAttribute('aria-pressed', String(!showing));
+        toggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      });
+    }
+  })();
+</script>
+{% endblock %}

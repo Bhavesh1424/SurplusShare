@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Access Denied — SurplusShare{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container auth-wrap">
+    <div class="auth-card">
+      <span class="pill-badge pill-pending">403 · Access Denied</span>
+      <h1 style="margin-top:12px;">You don't have access to this page</h1>
+      <p class="auth-sub">
+        {% if g.user %}
+          Your account role (<strong>{{ g.user.role }}</strong>) cannot open this section.
+        {% else %}
+          You must log in with an authorized account to view this page.
+        {% endif %}
+      </p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        {% if g.user %}
+          <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Go to my dashboard</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Log in</a>
+        {% endif %}
+        <a href="{{ url_for('home') }}" class="btn btn-outline">Back to Home</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

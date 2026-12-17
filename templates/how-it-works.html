@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}SurplusShare — How it works{% endblock %}
+
+{% block content %}
+  <!-- Impact Stats (Live from Collected DB records) -->
+  <section id="impact" class="impact-band" aria-label="Platform impact statistics">
+    <div class="container impact-grid">
+      <div class="impact-cell">
+        <span class="impact-num" data-count-to="{{ stats.total_meals_saved }}">{{ stats.total_meals_saved }}</span>
+        <span class="impact-label">Meals saved</span>
+      </div>
+      <div class="impact-cell">
+        <span class="impact-num" data-count-to="{{ stats.total_donations }}">{{ stats.total_donations }}</span>
+        <span class="impact-label">Donations collected</span>
+      </div>
+      <div class="impact-cell">
+        <span class="impact-num" data-count-to="{{ stats.active_donors }}">{{ stats.active_donors }}</span>
+        <span class="impact-label">Active donors</span>
+      </div>
+      <div class="impact-cell">
+        <span class="impact-num" data-count-to="{{ stats.verified_ngos }}">{{ stats.verified_ngos }}</span>
+        <span class="impact-label">Verified NGOs</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how-it-works" class="section">
+    <div class="container">
+      <div class="section-head">
+        <h1 class="section-title">How it works</h1>
+        <p class="section-sub">Three accountable steps from kitchen counter to nearby shelter within the safe window.</p>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card reveal">
+          <span class="step-num">01</span>
+          <h3>Post</h3>
+          <p>A donor enters dish name, meal count, locality, and best-before time in a single sub-minute form.</p>
+        </article>
+        <article class="step-card reveal">
+          <span class="step-num">02</span>
+          <h3>Claim</h3>
+          <p>One verified NGO locks the listing atomically and receives the private pickup address by dashboard and email.</p>
+        </article>
+        <article class="step-card reveal">
+          <span class="step-num">03</span>
+          <h3>Pickup</h3>
+          <p>A volunteer collects before expiry, handoff is confirmed, and meals saved updates across the impact board.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Who It's For -->
+  <section id="who-its-for" class="section roles-band">
+    <div class="container">
+      <div class="section-head">
+        <h2 class="section-title">Who it's for</h2>
+        <p class="section-sub">Clear roles built for speed, food safety, and community trust.</p>
+      </div>
+
+      <div class="roles-grid">
+        <article class="role-card reveal">
+          <div class="role-tag">Supply side</div>
+          <h3>Donors</h3>
+          <p>Restaurants, caterers, wedding halls, hostel messes, and households posting edible cooked surplus instead of discarding it.</p>
+        </article>
+        <article class="role-card reveal">
+          <div class="role-tag">Distribution</div>
+          <h3>Receivers</h3>
+          <p>Admin-verified NGOs, shelters, orphanages, community kitchens, and volunteers who see nearby food first and claim with certainty.</p>
+        </article>
+        <article class="role-card reveal">
+          <div class="role-tag">Trust &amp; safety</div>
+          <h3>Admins</h3>
+          <p>Platform moderators who verify receiver organizations, remove unsafe listings, and keep the community network reliable.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why We Built This -->
+  <section id="our-goal" class="section">
+    <div class="container goal-grid">
+      <div class="goal-copy reveal">
+        <div class="sdg-row">
+          <span class="sdg-pill">UN SDG 12 · Target 12.3</span>
+          <span class="sdg-pill">UN SDG 2 · Zero Hunger</span>
+        </div>
+        <h2 class="section-title">Built for hyper-local food rescue</h2>
+        <p>
+          Cooked food stays safe for only a few hours. Phone calls and forwarded chat messages are slow and untracked—leaving kitchens unsure who is coming and shelters arriving too late. SurplusShare replaces guesswork with one live, expiring board.
+        </p>
+      </div>
+
+      <aside class="unep-note reveal">
+        <strong>UNEP Food Waste Context</strong>
+        <p>
+          The UN Environment Programme estimates over 1 billion tonnes of food is wasted globally every year across households and food service. Capturing even a fraction locally turns end-of-evening surplus into safe meals.
+        </p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="cta-section">
+    <div class="container">
+      <div class="cta-box reveal">
+        <div>
+          <h2>Have extra food tonight?</h2>
+          <p>Create an account in seconds to post surplus meals or verify your NGO.</p>
+        </div>
+        <a href="{{ url_for('auth.signup') }}" class="btn btn-light">Start sharing</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <img src="{{ url_for('static', filename='img/surplusshare-logo.png') }}" alt="SurplusShare" class="footer-brand-logo">
+        <span>Full Stack Development Pilot (Kalyan-Dombivli &amp; MMR)</span>
+      </div>
+      <span>Supporting UN SDG 2 (Zero Hunger) &amp; SDG 12 (Target 12.3)</span>
+    </div>
+  </footer>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (function () {
+      var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var revealEls = document.querySelectorAll('.reveal');
+      if (reducedMotion || !('IntersectionObserver' in window)) {
+        revealEls.forEach(function (el) { el.classList.add('is-visible'); });
+      } else {
+        var revealObserver = new IntersectionObserver(function (entries, obs) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.14 });
+        revealEls.forEach(function (el) { revealObserver.observe(el); });
+      }
+
+      var statEls = document.querySelectorAll('[data-count-to]');
+      if (!reducedMotion && 'IntersectionObserver' in window) {
+        var statObserver = new IntersectionObserver(function (entries, obs) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            var el = entry.target;
+            var target = parseInt(el.getAttribute('data-count-to'), 10);
+            var suffix = el.getAttribute('data-suffix') || '';
+            var start = performance.now();
+            var duration = 900;
+
+            function tick(now) {
+              var progress = Math.min((now - start) / duration, 1);
+              var eased = 1 - Math.pow(1 - progress, 3);
+              var current = Math.round(target * eased);
+              el.textContent = current.toLocaleString('en-IN') + suffix;
+              if (progress < 1) requestAnimationFrame(tick);
+            }
+
+            requestAnimationFrame(tick);
+            obs.unobserve(el);
+          });
+        }, { threshold: 0.4 });
+        statEls.forEach(function (el) { statObserver.observe(el); });
+      }
+    })();
+  </script>
+{% endblock %}

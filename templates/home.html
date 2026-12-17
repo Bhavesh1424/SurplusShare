@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}SurplusShare — Home{% endblock %}
+
+{% block content %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container" style="padding-top:20px;">
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <section class="hero" aria-label="Hero">
+    <div class="container hero-grid">
+      <!-- Left Side: Liquid SurplusShare Brand -->
+      <div class="hero-left">
+        <div id="liquid-logo-stage" class="liquid-logo-wrap" aria-label="SurplusShare">
+          <img id="hero-logo-fallback" src="{{ url_for('static', filename='img/surplusshare-logo.png') }}" alt="SurplusShare" class="hero-logo-img">
+        </div>
+      </div>
+
+      <!-- Right Side: Interactive 3D Composition -->
+      <div class="hero-right">
+        <div id="hero-3d-stage" class="hero-3d-stage" aria-label="Interactive 3D bowl and sustainability ribbons">
+          <svg id="hero-3d-fallback" class="hero-3d-fallback" viewBox="0 0 360 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ceramic bowl wrapped with forest green and amber ribbons">
+            <ellipse cx="180" cy="264" rx="92" ry="14" fill="#24221F" fill-opacity="0.12"/>
+            <path d="M62 152C82 110 144 92 214 108C272 122 308 158 296 190C284 220 226 238 154 226C96 216 48 184 62 152Z" stroke="#214D32" stroke-width="10" stroke-linecap="round"/>
+            <path d="M74 176C106 142 178 130 246 146C296 158 310 190 276 212" stroke="#F2A11B" stroke-width="7" stroke-linecap="round"/>
+            <path d="M118 144C130 112 160 100 184 100C208 100 234 114 244 144H118Z" fill="#E79923"/>
+            <path d="M98 142C98 198 134 236 180 236C226 236 262 198 262 142H98Z" fill="#FAF7F0" stroke="#C5BCA9" stroke-width="2.5"/>
+            <path d="M238 96C256 76 286 78 292 104C272 118 248 114 238 96Z" fill="#163B28"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/three.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/liquid-logo.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/hero-scene.js') }}" defer></script>
+{% endblock %}

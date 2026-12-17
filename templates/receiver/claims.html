@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}My Claims — SurplusShare{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="dash-header">
+      <div>
+        <span class="pill-badge {% if g.user.is_verified %}pill-verified{% else %}pill-pending{% endif %}">
+          {{ g.user.organization_name or g.user.name }}
+        </span>
+        <h1>My Claimed Pickups</h1>
+      </div>
+      <a href="{{ url_for('listings.live_board') }}" class="btn btn-primary">Browse live board</a>
+    </div>
+
+    {% if claims %}
+      <div class="cards-grid">
+        {% for item in claims %}
+          <article class="food-card {% if item.status != 'Claimed' %}is-muted{% endif %}">
+            <div class="food-card-top">
+              <div>
+                <div class="badge-row">
+                  <span class="status-pill status-{{ item.status|lower }}">{{ item.status }}</span>
+                  <span class="diet-pill diet-{{ item.food_type|lower|replace('-', '') }}">{{ item.food_type }}</span>
+                </div>
+                <h3>{{ item.food_name }}</h3>
+                <p class="card-meta">{{ item.meals_count }} meals{% if item.quantity_note %} · {{ item.quantity_note }}{% endif %}</p>
+              </div>
+              {% if item.status == 'Claimed' %}
+                <span class="timer-pill" data-expiry="{{ item.expiry_iso }}">Calculating...</span>
+              {% endif %}
+            </div>
+
+            <div class="card-details">
+              <p><strong>Donor:</strong> {{ item.donor_org or item.donor_name }} ({{ item.donor_phone }})</p>
+              <p><strong>Area:</strong> {{ item.area }}</p>
+              <div class="claim-callout">
+                <strong>Private Pickup Address</strong>
+                <span>{{ item.address }}</span>
+              </div>
+            </div>
+
+            {% if item.status == 'Claimed' %}
+              <div class="card-actions">
+                <form method="post" action="{{ url_for('listings.mark_collected', listing_id=item.id) }}" style="margin:0;flex:1;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-primary" style="width:100%;">Mark collected</button>
+                </form>
+                <form method="post" action="{{ url_for('listings.release_claim', listing_id=item.id) }}" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline">Release</button>
+                </form>
+              </div>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-card">
+        <p>You haven't claimed any listings yet.</p>
+        <a href="{{ url_for('listings.live_board') }}" class="btn btn-primary">Browse available food</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/countdown.js') }}" defer></script>
+{% endblock %}

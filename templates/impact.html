@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Impact Dashboard — SurplusShare{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    <div class="dash-header">
+      <div>
+        <span class="pill-badge pill-verified">Verified Impact · Collected Listings Only</span>
+        <h1>Community Impact Dashboard</h1>
+      </div>
+      <a href="{{ url_for('how_it_works') }}" class="btn btn-outline">How it works</a>
+    </div>
+
+    <div class="impact-band" style="border-radius:var(--radius-md);border:1px solid var(--rule-strong);margin-bottom:10px;">
+      <div class="impact-grid" style="padding:0 24px;">
+        <div class="impact-cell">
+          <span class="impact-num">{{ stats.total_meals_saved }}</span>
+          <span class="impact-label">Total meals saved</span>
+        </div>
+        <div class="impact-cell">
+          <span class="impact-num">{{ stats.total_donations }}</span>
+          <span class="impact-label">Completed pickups</span>
+        </div>
+        <div class="impact-cell">
+          <span class="impact-num">{{ stats.active_donors }}</span>
+          <span class="impact-label">Active donors</span>
+        </div>
+        <div class="impact-cell">
+          <span class="impact-num">{{ stats.verified_ngos }}</span>
+          <span class="impact-label">Verified NGOs</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="impact-charts-grid">
+      <!-- Weekly Donations Offline SVG Bar Chart -->
+      <div class="panel-card">
+        <h2>Meals Saved Per Week</h2>
+        <p class="panel-sub">Last 6 weeks of confirmed Collected pickups</p>
+
+        {% if stats.max_weekly_meals > 0 %}
+          <svg viewBox="0 0 540 230" width="100%" role="img" aria-label="Bar chart of meals saved per week">
+            <line x1="28" y1="186" x2="516" y2="186" stroke="#C5BCA9" stroke-width="1.5"/>
+            {% for week in stats.weekly_donations %}
+              {% set bar_x = 46 + loop.index0 * 78 %}
+              {% set bar_h = (week.pct * 135 / 100)|round|int %}
+              {% set bar_y = 186 - bar_h %}
+              <g>
+                <rect x="{{ bar_x }}" y="{{ bar_y }}" width="44" height="{{ bar_h if bar_h > 0 else 2 }}" rx="5"
+                      fill="{% if loop.last %}#F2A11B{% else %}#214D32{% endif %}"/>
+                <text x="{{ bar_x + 22 }}" y="{{ bar_y - 8 }}" text-anchor="middle" font-size="12" font-weight="700" fill="#24221F">
+                  {{ week.meals }}
+                </text>
+                <text x="{{ bar_x + 22 }}" y="206" text-anchor="middle" font-size="11.5" font-weight="600" fill="#58544D">
+                  {{ week.label }}
+                </text>
+                <text x="{{ bar_x + 22 }}" y="222" text-anchor="middle" font-size="10.5" fill="#7A746B">
+                  {{ week.pickups }} pickup{% if week.pickups != 1 %}s{% endif %}
+                </text>
+              </g>
+            {% endfor %}
+          </svg>
+        {% else %}
+          <div class="empty-card" style="padding:28px;">
+            <p>No completed pickups yet. Once donors and receivers confirm pickups, weekly meals saved will chart here.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Top Donors Leaderboard -->
+      <div class="panel-card">
+        <h2>Top Donors</h2>
+        <p class="panel-sub">Ranked by meals rescued from Collected listings</p>
+
+        {% if stats.top_donors %}
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Donor</th>
+                  <th>Area</th>
+                  <th>Pickups</th>
+                  <th>Meals</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for d in stats.top_donors %}
+                  <tr>
+                    <td><strong>{{ loop.index }}</strong></td>
+                    <td>{{ d.donor_label }}</td>
+                    <td>{{ d.area }}</td>
+                    <td>{{ d.pickups }}</td>
+                    <td><strong>{{ d.meals_saved }}</strong></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-card" style="padding:28px;">
+            <p>Top donors will appear here after the first collected donation.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

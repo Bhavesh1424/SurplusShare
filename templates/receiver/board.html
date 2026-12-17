@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Live Food Board — SurplusShare{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="dash-header">
+      <div>
+        <span class="pill-badge {% if g.user.is_verified %}pill-verified{% else %}pill-pending{% endif %}">
+          {% if g.user.is_verified %}Verified Receiver{% else %}Pending Admin Verification{% endif %}
+        </span>
+        <h1>Live Food Board</h1>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <span id="board-count" style="font-size:14px;font-weight:600;color:var(--ink-muted);">
+          {{ listings|length }} listing{% if listings|length != 1 %}s{% endif %} available
+        </span>
+        <a href="{{ url_for('listings.my_claims') }}" class="btn btn-outline">My claims</a>
+      </div>
+    </div>
+
+    {% if not g.user.is_verified %}
+      <div class="flash flash-warning" style="margin-bottom:20px;">
+        Your receiver account is pending admin verification. You can preview live listings below, and claiming unlocks once an admin verifies your profile.
+      </div>
+    {% endif %}
+
+    <!-- In-Page Search & Filter Bar (FR-6) -->
+    <form id="board-filter-form" class="filter-bar" method="get" action="{{ url_for('listings.live_board') }}">
+      <div class="field">
+        <label for="filter-q">Search dish or donor</label>
+        <input id="filter-q" name="q" type="search" value="{{ filters.q }}" placeholder="e.g., Biryani, Hostel">
+      </div>
+
+      <div class="field">
+        <label for="filter-area">Area</label>
+        <select id="filter-area" name="area">
+          <option value="">All areas</option>
+          {% for loc in localities %}
+            <option value="{{ loc }}" {% if filters.area == loc %}selected{% endif %}>{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="filter-type">Food type</label>
+        <select id="filter-type" name="food_type">
+          <option value="">All types</option>
+          {% for ft in food_types %}
+            <option value="{{ ft }}" {% if filters.food_type == ft %}selected{% endif %}>{{ ft }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="filter-time">Time left</label>
+        <select id="filter-time" name="max_minutes">
+          <option value="" {% if not filters.max_minutes %}selected{% endif %}>Any window</option>
+          <option value="60" {% if filters.max_minutes == '60' %}selected{% endif %}>Under 1 hour</option>
+          <option value="120" {% if filters.max_minutes == '120' %}selected{% endif %}>Under 2 hours</option>
+          <option value="240" {% if filters.max_minutes == '240' %}selected{% endif %}>Under 4 hours</option>
+        </select>
+      </div>
+
+      <button type="button" id="filter-reset" class="btn btn-outline" style="height:41px;">Reset</button>
+    </form>
+
+    <div id="board-grid" class="cards-grid" {% if not listings %}style="display:none;"{% endif %}>
+      {% for item in listings %}
+        <article class="food-card">
+          <div class="food-card-top">
+            <div>
+              <div class="badge-row">
+                <span class="status-pill status-available">Available</span>
+                <span class="diet-pill diet-{{ item.food_type|lower|replace('-', '') }}">{{ item.food_type }}</span>
+              </div>
+              <h3>{{ item.food_name }}</h3>
+              <p class="card-meta">{{ item.meals_count }} meals{% if item.quantity_note %} · {{ item.quantity_note }}{% endif %}</p>
+            </div>
+            <span class="timer-pill" data-expiry="{{ item.expiry_iso }}">Calculating...</span>
+          </div>
+
+          <div class="card-details">
+            <p><strong>Area:</strong> {{ item.area }}</p>
+            <p><strong>Donor:</strong> {{ item.donor_org or item.donor_name }}</p>
+            <p><strong>Prepared:</strong> {{ item.prepared_display }} · <strong>Best before:</strong> {{ item.expiry_display }}</p>
+            <p class="privacy-note">Exact pickup address is shared once you claim.</p>
+          </div>
+
+          <div class="card-actions">
+            {% if g.user.is_verified %}
+              <form method="post" action="{{ url_for('listings.claim_listing', listing_id=item.id) }}" style="margin:0;width:100%;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-primary" style="width:100%;">Claim listing</button>
+              </form>
+            {% else %}
+              <button type="button" class="btn btn-outline" disabled style="width:100%;opacity:0.6;cursor:not-allowed;">Verification required to claim</button>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div id="board-empty" class="empty-card" {% if listings %}style="display:none;"{% endif %}>
+      <p>No unexpired surplus listings match your filters right now.</p>
+      <a href="{{ url_for('receiver_dashboard') }}" class="btn btn-outline">Back to dashboard</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/countdown.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/board-filter.js') }}" defer></script>
+{% endblock %}

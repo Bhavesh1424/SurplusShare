@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Console — SurplusShare{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="dash-header">
+      <div>
+        <span class="pill-badge pill-verified">Platform Admin</span>
+        <h1>Moderation Console</h1>
+      </div>
+      <a href="{{ url_for('impact_dashboard') }}" class="btn btn-outline">View public impact</a>
+    </div>
+
+    <div class="kpi-strip" style="grid-template-columns:repeat(4, 1fr);">
+      <div class="kpi-box">
+        <strong>{{ totals.pending_verifications }}</strong>
+        <span>Pending NGO verifications</span>
+      </div>
+      <div class="kpi-box">
+        <strong>{{ totals.available_listings + totals.claimed_listings }}</strong>
+        <span>Active listings ({{ totals.available_listings }} avail · {{ totals.claimed_listings }} claimed)</span>
+      </div>
+      <div class="kpi-box">
+        <strong>{{ totals.meals_saved }}</strong>
+        <span>Meals saved ({{ totals.collected_listings }} pickups)</span>
+      </div>
+      <div class="kpi-box">
+        <strong>{{ totals.total_users }}</strong>
+        <span>Total users ({{ totals.verified_receivers }} verified NGOs)</span>
+      </div>
+    </div>
+
+    <!-- 1. NGO / Receiver Verification Queue (FR-12) -->
+    <div class="admin-section">
+      <div class="section-subtitle-bar">
+        <h2>Receiver Verification Queue</h2>
+        <span>Receivers cannot claim listings until verified</span>
+      </div>
+
+      {% if receivers %}
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Organization / Group</th>
+                <th>Contact</th>
+                <th>Area</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in receivers %}
+                <tr>
+                  <td><strong>{{ r.organization_name or r.name }}</strong></td>
+                  <td>{{ r.name }} · {{ r.email }}<br><small style="color:var(--ink-soft);">{{ r.phone }}</small></td>
+                  <td>{{ r.area }}</td>
+                  <td>
+                    {% if not r.is_active %}
+                      <span class="status-pill status-expired">Deactivated</span>
+                    {% elif r.is_verified %}
+                      <span class="pill-badge pill-verified">Verified</span>
+                    {% else %}
+                      <span class="pill-badge pill-pending">Pending</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="table-actions">
+                      {% if not r.is_verified %}
+                        <form method="post" action="{{ url_for('admin.verify_receiver', user_id=r.id) }}" style="margin:0;">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                          <button type="submit" class="btn btn-primary btn-xs">Verify NGO</button>
+                        </form>
+                      {% else %}
+                        <form method="post" action="{{ url_for('admin.unverify_receiver', user_id=r.id) }}" style="margin:0;">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                          <button type="submit" class="btn btn-outline btn-xs">Revoke</button>
+                        </form>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-card"><p>No receiver accounts registered yet.</p></div>
+      {% endif %}
+    </div>
+
+    <!-- 2. Active Listings Moderation (FR-13) -->
+    <div class="admin-section">
+      <div class="section-subtitle-bar">
+        <h2>Active Listings Moderation</h2>
+        <span>Remove unsafe or spam listings from the live board</span>
+      </div>
+
+      {% if active_listings %}
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Food</th>
+                <th>Donor</th>
+                <th>Area &amp; Private Address</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for l in active_listings %}
+                <tr>
+                  <td><strong>{{ l.food_name }}</strong><br><small style="color:var(--ink-soft);">{{ l.meals_count }} meals · {{ l.food_type }}</small></td>
+                  <td>{{ l.donor_org or l.donor_name }}</td>
+                  <td>{{ l.area }}<br><small style="color:var(--ink-soft);">{{ l.address }}</small></td>
+                  <td><span class="status-pill status-{{ l.status|lower }}">{{ l.status }}</span></td>
+                  <td>
+                    <form method="post" action="{{ url_for('admin.remove_listing', listing_id=l.id) }}" style="margin:0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-danger-outline btn-xs">Remove listing</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-card"><p>No active Available or Claimed listings right now.</p></div>
+      {% endif %}
+    </div>
+
+    <!-- 3. User Account Moderation (FR-13) -->
+    <div class="admin-section">
+      <div class="section-subtitle-bar">
+        <h2>User Accounts</h2>
+        <span>Deactivate or reactivate donor and receiver accounts</span>
+      </div>
+
+      {% if users %}
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Email</th>
+                <th>Area</th>
+                <th>Account</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for u in users %}
+                <tr>
+                  <td><strong>{{ u.name }}</strong>{% if u.organization_name %}<br><small style="color:var(--ink-soft);">{{ u.organization_name }}</small>{% endif %}</td>
+                  <td>{{ u.role|capitalize }}</td>
+                  <td>{{ u.email }}</td>
+                  <td>{{ u.area }}</td>
+                  <td>
+                    {% if u.is_active %}
+                      <span class="status-pill status-available">Active</span>
+                    {% else %}
+                      <span class="status-pill status-expired">Deactivated</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form method="post" action="{{ url_for('admin.toggle_user_active', user_id=u.id) }}" style="margin:0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn {% if u.is_active %}btn-danger-outline{% else %}btn-outline{% endif %} btn-xs">
+                        {% if u.is_active %}Deactivate{% else %}Reactivate{% endif %}
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-card"><p>No donor or receiver accounts registered yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}SurplusShare{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="{{ url_for('home') }}" class="brand" aria-label="SurplusShare home">
+        <img src="{{ url_for('static', filename='img/surplusshare-logo.png') }}" alt="SurplusShare" class="brand-logo">
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="{{ url_for('home') }}" class="{% if request.endpoint == 'home' %}is-active{% endif %}">Home</a>
+        <a href="{{ url_for('how_it_works') }}" class="{% if request.endpoint == 'how_it_works' %}is-active{% endif %}">How it works</a>
+        <a href="{{ url_for('impact_dashboard') }}" class="{% if request.endpoint == 'impact_dashboard' %}is-active{% endif %}">Impact</a>
+        {% if g.user %}
+          <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint in ('donor_dashboard', 'receiver_dashboard', 'admin.admin_dashboard') %}is-active{% endif %}">Dashboard</a>
+          {% if g.user.role == 'donor' %}
+            <a href="{{ url_for('listings.post_listing') }}" class="{% if request.endpoint == 'listings.post_listing' %}is-active{% endif %}">Post Food</a>
+          {% elif g.user.role == 'receiver' %}
+            <a href="{{ url_for('listings.live_board') }}" class="{% if request.endpoint == 'listings.live_board' %}is-active{% endif %}">Live Board</a>
+            <a href="{{ url_for('listings.my_claims') }}" class="{% if request.endpoint == 'listings.my_claims' %}is-active{% endif %}">My Claims</a>
+          {% endif %}
+        {% else %}
+          <a href="{{ url_for('how_it_works') }}#who-its-for">Who it's for</a>
+          <a href="{{ url_for('how_it_works') }}#our-goal">Our goal</a>
+        {% endif %}
+      </nav>
+
+      <div class="nav-actions">
+        {% if g.user %}
+          <span class="nav-user-tag">{{ g.user.name }} · {{ g.user.role|capitalize }}</span>
+          <form action="{{ url_for('auth.logout') }}" method="post" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline">Log out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="ss-fancy-btn ss-fancy-btn--sm ss-fancy-btn--outline">
+            <span class="ss-fancy-btn__label">Log in</span>
+            <span class="ss-fancy-btn__sheen" aria-hidden="true"></span>
+            <span class="ss-fancy-btn__c ss-fancy-btn__c--tl" aria-hidden="true"></span>
+            <span class="ss-fancy-btn__c ss-fancy-btn__c--tr" aria-hidden="true"></span>
+            <span class="ss-fancy-btn__c ss-fancy-btn__c--bl" aria-hidden="true"></span>
+            <span class="ss-fancy-btn__c ss-fancy-btn__c--br" aria-hidden="true"></span>
+          </a>
+          <a href="{{ url_for('auth.signup') }}" class="ss-fancy-btn ss-fancy-btn--sm ss-fancy-btn--primary">
+            <span class="ss-fancy-btn__label">Sign up</span>
+            <span class="ss-fancy-btn__sheen" aria-hidden="true"></span>
+            <span class="ss-fancy-btn__c ss-fancy-btn__c--tl" aria-hidden="true"></span>
+            <span class="ss-fancy-btn__c ss-fancy-btn__c--tr" aria-hidden="true"></span>
+            <span class="ss-fancy-btn__c ss-fancy-btn__c--bl" aria-hidden="true"></span>
+            <span class="ss-fancy-btn__c ss-fancy-btn__c--br" aria-hidden="true"></span>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <nav class="mobile-subnav" aria-label="Mobile navigation">
+      <a href="{{ url_for('home') }}" class="{% if request.endpoint == 'home' %}is-active{% endif %}">Home</a>
+      <a href="{{ url_for('how_it_works') }}" class="{% if request.endpoint == 'how_it_works' %}is-active{% endif %}">How it works</a>
+      <a href="{{ url_for('impact_dashboard') }}" class="{% if request.endpoint == 'impact_dashboard' %}is-active{% endif %}">Impact</a>
+      {% if g.user %}
+        <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint in ('donor_dashboard', 'receiver_dashboard', 'admin.admin_dashboard') %}is-active{% endif %}">Dashboard</a>
+        {% if g.user.role == 'donor' %}
+          <a href="{{ url_for('listings.post_listing') }}" class="{% if request.endpoint == 'listings.post_listing' %}is-active{% endif %}">Post Food</a>
+        {% elif g.user.role == 'receiver' %}
+          <a href="{{ url_for('listings.live_board') }}" class="{% if request.endpoint == 'listings.live_board' %}is-active{% endif %}">Live Board</a>
+          <a href="{{ url_for('listings.my_claims') }}" class="{% if request.endpoint == 'listings.my_claims' %}is-active{% endif %}">My Claims</a>
+        {% endif %}
+      {% endif %}
+    </nav>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

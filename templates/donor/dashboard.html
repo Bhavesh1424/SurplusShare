@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Donor Dashboard — SurplusShare{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="dash-header">
+      <div>
+        <span class="pill-badge">Donor · {{ g.user.area }}</span>
+        <h1>Welcome, {{ g.user.organization_name or g.user.name }}</h1>
+      </div>
+      <a href="{{ url_for('listings.post_listing') }}" class="btn btn-primary">+ Post surplus food</a>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi-box">
+        <strong>{{ active_listings|length }}</strong>
+        <span>Active listings</span>
+      </div>
+      <div class="kpi-box">
+        <strong>{{ meals_saved }}</strong>
+        <span>Meals saved</span>
+      </div>
+      <div class="kpi-box">
+        <strong>{{ past_listings|length }}</strong>
+        <span>Completed / closed</span>
+      </div>
+    </div>
+
+    <div class="section-subtitle-bar">
+      <h2>Active Listings</h2>
+      <span>Available &amp; Claimed listings awaiting pickup</span>
+    </div>
+
+    {% if active_listings %}
+      <div class="cards-grid">
+        {% for item in active_listings %}
+          <article class="food-card">
+            <div class="food-card-top">
+              <div>
+                <div class="badge-row">
+                  <span class="status-pill status-{{ item.status|lower }}">{{ item.status }}</span>
+                  <span class="diet-pill diet-{{ item.food_type|lower|replace('-', '') }}">{{ item.food_type }}</span>
+                </div>
+                <h3>{{ item.food_name }}</h3>
+                <p class="card-meta">{{ item.meals_count }} meals{% if item.quantity_note %} · {{ item.quantity_note }}{% endif %}</p>
+              </div>
+              <span class="timer-pill" data-expiry="{{ item.expiry_iso }}">Calculating...</span>
+            </div>
+
+            <div class="card-details">
+              <p><strong>Area:</strong> {{ item.area }}</p>
+              <p><strong>Address:</strong> {{ item.address }}</p>
+              {% if item.status == 'Claimed' %}
+                <div class="claim-callout">
+                  <strong>Claimed by {{ item.receiver_org or item.receiver_name }}</strong>
+                  <span>Contact: {{ item.receiver_name }} ({{ item.receiver_phone }})</span>
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="card-actions">
+              {% if item.status == 'Available' %}
+                <a href="{{ url_for('listings.edit_listing', listing_id=item.id) }}" class="btn btn-outline">Edit</a>
+                <form method="post" action="{{ url_for('listings.cancel_listing', listing_id=item.id) }}" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger-outline">Cancel listing</button>
+                </form>
+              {% elif item.status == 'Claimed' %}
+                <form method="post" action="{{ url_for('listings.mark_collected', listing_id=item.id) }}" style="margin:0;width:100%;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-primary" style="width:100%;">Confirm pickup collected</button>
+                </form>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-card">
+        <p>No active surplus listings right now.</p>
+        <a href="{{ url_for('listings.post_listing') }}" class="btn btn-primary">Post your first listing</a>
+      </div>
+    {% endif %}
+
+    {% if past_listings %}
+      <div class="section-subtitle-bar" style="margin-top:42px;">
+        <h2>History</h2>
+        <span>Collected, expired, and cancelled listings</span>
+      </div>
+      <div class="cards-grid">
+        {% for item in past_listings %}
+          <article class="food-card is-muted">
+            <div class="food-card-top">
+              <div>
+                <div class="badge-row">
+                  <span class="status-pill status-{{ item.status|lower }}">{{ item.status }}</span>
+                  <span class="diet-pill diet-{{ item.food_type|lower|replace('-', '') }}">{{ item.food_type }}</span>
+                </div>
+                <h3>{{ item.food_name }}</h3>
+                <p class="card-meta">{{ item.meals_count }} meals · {{ item.area }}</p>
+              </div>
+            </div>
+            {% if item.status == 'Collected' and item.receiver_name %}
+              <div class="card-details">
+                <p><strong>Collected by:</strong> {{ item.receiver_org or item.receiver_name }}</p>
+              </div>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/countdown.js') }}" defer></script>
+{% endblock %}

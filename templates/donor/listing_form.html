@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mode == 'edit' %}Edit Listing{% else %}Post Surplus Food{% endif %} — SurplusShare{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container auth-wrap" style="max-width: 620px;">
+    <div class="auth-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <h1>{% if mode == 'edit' %}Edit surplus listing{% else %}Post surplus food{% endif %}</h1>
+        <a href="{{ url_for('donor_dashboard') }}" class="btn btn-outline" style="padding:7px 14px;font-size:13.5px;">Back</a>
+      </div>
+      <p class="auth-sub">Share fresh cooked surplus in one form. Listings automatically expire after the best-before time.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, msg in messages %}
+              <div class="flash flash-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="post" action="{% if mode == 'edit' %}{{ url_for('listings.edit_listing', listing_id=listing_id) }}{% else %}{{ url_for('listings.post_listing') }}{% endif %}" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="field">
+          <label for="food_name">Food name</label>
+          <input id="food_name" name="food_name" type="text" required minlength="2" maxlength="150" value="{{ form_data.food_name }}" placeholder="e.g., Veg Biryani, Dal Tadka & Rotis">
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="food_type">Food type</label>
+            <select id="food_type" name="food_type" required>
+              {% for ft in food_types %}
+                <option value="{{ ft }}" {% if form_data.food_type == ft %}selected{% endif %}>{{ ft }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="meals_count">Estimated meals (1–500)</label>
+            <input id="meals_count" name="meals_count" type="number" min="1" max="500" required value="{{ form_data.meals_count }}" placeholder="e.g., 25">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="quantity_note">Quantity / packaging note (optional)</label>
+            <input id="quantity_note" name="quantity_note" type="text" maxlength="120" value="{{ form_data.quantity_note }}" placeholder="e.g., 2 sealed steel containers">
+          </div>
+
+          <div class="field">
+            <label for="area">Pickup locality (visible on live board)</label>
+            <select id="area" name="area" required>
+              {% for loc in localities %}
+                <option value="{{ loc }}" {% if form_data.area == loc %}selected{% endif %}>{{ loc }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="address">Exact pickup address (private)</label>
+          <input id="address" name="address" type="text" required minlength="5" maxlength="255" value="{{ form_data.address }}" placeholder="Shop/building name, street, landmark">
+          <p class="field-hint">Hidden from the public board. Revealed only to the verified receiver who claims this listing.</p>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="prepared_at">Prepared time</label>
+            <input id="prepared_at" name="prepared_at" type="datetime-local" required value="{{ form_data.prepared_at }}">
+          </div>
+
+          <div class="field">
+            <label for="expiry_time">Best-before time</label>
+            <input id="expiry_time" name="expiry_time" type="datetime-local" required value="{{ form_data.expiry_time }}">
+            <div class="preset-row">
+              <button type="button" class="preset-chip" data-hours="2">+2 hrs</button>
+              <button type="button" class="preset-chip" data-hours="3">+3 hrs</button>
+              <button type="button" class="preset-chip" data-hours="4">+4 hrs</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">
+          {% if mode == 'edit' %}Save changes{% else %}Publish listing{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var preparedInput = document.getElementById('prepared_at');
+    var expiryInput = document.getElementById('expiry_time');
+    if (!preparedInput || !expiryInput) return;
+
+    function formatLocalInput(d) {
+      var pad = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+        'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    document.querySelectorAll('.preset-chip').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var hours = parseInt(btn.getAttribute('data-hours'), 10) || 3;
+        var base = preparedInput.value ? new Date(preparedInput.value) : new Date();
+        if (isNaN(base.getTime())) base = new Date();
+        var next = new Date(base.getTime() + hours * 3600 * 1000);
+        expiryInput.value = formatLocalInput(next);
+      });
+    });
+  })();
+</script>
+{% endblock %}

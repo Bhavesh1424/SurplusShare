@@ -3,27 +3,25 @@
 
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var mainEl = document.querySelector('main');
-  if (!mainEl) return;
+  if (!mainEl || reducedMotion || typeof mainEl.animate !== 'function') return;
 
-  function revealPage() {
-    mainEl.classList.remove('is-leaving');
-    mainEl.classList.add('is-entered');
+  function dissolveIn() {
+    mainEl.getAnimations().forEach(function (a) { a.cancel(); });
+    mainEl.style.opacity = '';
+    mainEl.animate(
+      [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
+    );
   }
 
-  // Handle initial load & browser back/forward cache restore cleanly
-  if (reducedMotion) {
-    revealPage();
-    return;
-  }
+  dissolveIn();
 
-  requestAnimationFrame(revealPage);
   window.addEventListener('pageshow', function (event) {
     if (event.persisted) {
-      revealPage();
+      dissolveIn();
     }
   });
 
-  // Dissolve transition when clicking navbar / internal section links
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
       return;
@@ -48,26 +46,27 @@
       return;
     }
 
-    // Same page: smooth dissolve scroll to top or hash target
+    // Same page hash scroll with quick dissolve
     if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) {
       if (targetUrl.hash) {
         var targetEl = document.querySelector(targetUrl.hash);
         if (targetEl) {
           e.preventDefault();
-          mainEl.classList.add('is-leaving');
-          setTimeout(function () {
-            targetEl.scrollIntoView({ behavior: 'smooth' });
-            revealPage();
-          }, 150);
+          var outAnim = mainEl.animate(
+            [{ opacity: 1 }, { opacity: 0 }],
+            { duration: 150, easing: 'ease-out', fill: 'forwards' }
+          );
+          outAnim.onfinish = function () {
+            targetEl.scrollIntoView({ behavior: 'auto' });
+            dissolveIn();
+          };
         }
       }
       return;
     }
 
-    // Navigating to another page/section: dissolve out, then navigate
+    // Cross-page navigation: consistent dissolve-out before loading next section
     e.preventDefault();
-    mainEl.classList.add('is-leaving');
-
     var navigated = false;
     function go() {
       if (navigated) return;
@@ -75,6 +74,12 @@
       window.location.assign(targetUrl.href);
     }
 
-    setTimeout(go, 210);
+    mainEl.getAnimations().forEach(function (a) { a.cancel(); });
+    var leaveAnim = mainEl.animate(
+      [{ opacity: 1 }, { opacity: 0 }],
+      { duration: 200, easing: 'ease-out', fill: 'forwards' }
+    );
+    leaveAnim.onfinish = go;
+    setTimeout(go, 230);
   });
 })();

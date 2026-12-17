@@ -683,13 +683,13 @@ section[id] {
   }
 }
 
-/* Dark Sleek Footer */
+/* Brand-Matched Deep Forest Green Footer */
 .site-footer {
-  background: #141413;
-  color: #D9D3C7;
+  background: var(--bg-espresso);
+  color: var(--ink-on-dark);
   padding: 36px 0;
   font-size: 13.5px;
-  border-top: 1px solid #2A2824;
+  border-top: 1px solid var(--bg-cocoa);
 }
 
 .footer-inner {
@@ -723,7 +723,7 @@ section[id] {
 .footer-copy {
   margin: 0;
   font-size: 12.5px;
-  color: #9A9388;
+  color: #C7D4CB;
 }
 
 .footer-nav {
@@ -737,7 +737,7 @@ section[id] {
 }
 
 .footer-nav a {
-  color: #D9D3C7;
+  color: var(--ink-on-dark);
   transition: color 150ms ease;
 }
 
@@ -755,9 +755,9 @@ section[id] {
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  background: #242320;
-  border: 1px solid #32302B;
-  color: #E8E2D6;
+  background: var(--bg-cocoa);
+  border: 1px solid #306A46;
+  color: var(--ink-on-dark);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -765,7 +765,7 @@ section[id] {
 }
 
 .footer-social-btn:hover {
-  background: #2E2C28;
+  background: #2B6240;
   border-color: var(--accent-amber);
   color: var(--accent-amber);
 }

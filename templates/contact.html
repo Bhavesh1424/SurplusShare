@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Contact Us — SurplusShare{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    <div class="dash-header">
+      <div>
+        <span class="pill-badge pill-verified">Kalyan-Dombivli &amp; MMR Pilot</span>
+        <h1>Contact Us</h1>
+      </div>
+      <a href="{{ url_for('auth.signup') }}" class="btn btn-primary">Join SurplusShare</a>
+    </div>
+
+    <div class="dash-grid">
+      <div class="dash-card">
+        <span class="about-pillar-tag">NGO &amp; Shelter Onboarding</span>
+        <h2>Receiver Verification</h2>
+        <p>
+          Registered NGOs, shelters, orphanages, and community volunteer groups can sign up and submit organization details for fast admin verification.
+        </p>
+        <p style="margin-top:12px;">
+          <strong>Email:</strong> <a href="mailto:verify@surplusshare.local" class="login-link-accent">verify@surplusshare.local</a>
+        </p>
+      </div>
+
+      <div class="dash-card">
+        <span class="about-pillar-tag">Restaurants, Hostels &amp; Caterers</span>
+        <h2>Donor Partnerships</h2>
+        <p>
+          Need help onboarding a regular kitchen, hostel mess, or event venue? Reach out or create a Donor account to publish your first surplus batch in under a minute.
+        </p>
+        <p style="margin-top:12px;">
+          <strong>Email:</strong> <a href="mailto:partners@surplusshare.local" class="login-link-accent">partners@surplusshare.local</a>
+        </p>
+      </div>
+
+      <div class="dash-card">
+        <span class="about-pillar-tag">Safety &amp; Moderation</span>
+        <h2>Report a Listing or Issue</h2>
+        <p>
+          For urgent food-safety concerns, inactive accounts, or pickup disputes, contact platform moderators directly.
+        </p>
+        <p style="margin-top:12px;">
+          <strong>Email:</strong> <a href="mailto:support@surplusshare.local" class="login-link-accent">support@surplusshare.local</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="panel-card" style="margin-top:28px;">
+      <h2>Pilot Coverage Areas</h2>
+      <p class="panel-sub">Currently coordinating surplus cooked-food pickups across Kalyan-Dombivli &amp; MMR:</p>
+      <div class="sdg-row" style="margin-bottom:0;">
+        {% for loc in localities %}
+          <span class="sdg-pill">{{ loc }}</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -90,6 +90,10 @@ def create_app(test_config=None):
         stats = compute_impact_stats(db, now)
         return render_template("impact.html", stats=stats)
 
+    @app.route("/contact")
+    def contact():
+        return render_template("contact.html", localities=app.config["LOCALITIES"])
+
     @app.route("/dashboard")
     @login_required
     def dashboard():

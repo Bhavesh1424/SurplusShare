@@ -116,7 +116,7 @@ def client(monkeypatch, store):
 
 
 def test_public_pages_load(client):
-    for route in ("/", "/how-it-works", "/login", "/signup"):
+    for route in ("/", "/how-it-works", "/contact", "/login", "/signup"):
         resp = client.get(route)
         assert resp.status_code == 200
 

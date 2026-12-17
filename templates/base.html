@@ -28,9 +28,6 @@
             <a href="{{ url_for('listings.live_board') }}" class="{% if request.endpoint == 'listings.live_board' %}is-active{% endif %}">Live Board</a>
             <a href="{{ url_for('listings.my_claims') }}" class="{% if request.endpoint == 'listings.my_claims' %}is-active{% endif %}">My Claims</a>
           {% endif %}
-        {% else %}
-          <a href="{{ url_for('how_it_works') }}#who-its-for">Who it's for</a>
-          <a href="{{ url_for('how_it_works') }}#our-goal">Our goal</a>
         {% endif %}
       </nav>
 

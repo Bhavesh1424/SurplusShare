@@ -40,6 +40,9 @@ html {
 
 body {
   margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   background-color: var(--bg-paper);
   background-image: radial-gradient(rgba(33, 77, 50, 0.045) 1px, transparent 0);
   background-size: 22px 22px;
@@ -48,6 +51,10 @@ body {
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+main {
+  flex: 1;
 }
 
 a {
@@ -148,13 +155,6 @@ button {
   height: 34px;
   width: auto;
   object-fit: contain;
-}
-
-.footer-brand-logo {
-  display: block;
-  height: 24px;
-  width: auto;
-  opacity: 0.9;
 }
 
 .nav-links {
@@ -683,21 +683,101 @@ section[id] {
   }
 }
 
-/* Footer */
+/* Dark Sleek Footer */
 .site-footer {
-  border-top: 1px solid var(--rule);
-  background: var(--bg-parchment);
-  padding: 26px 0;
+  background: #141413;
+  color: #D9D3C7;
+  padding: 36px 0;
   font-size: 13.5px;
-  color: var(--ink-muted);
+  border-top: 1px solid #2A2824;
 }
 
 .footer-inner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px 36px;
+}
+
+.footer-brand-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.footer-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-paper);
+  padding: 5px 11px;
+  border-radius: 6px;
+}
+
+.footer-brand-logo {
+  display: block;
+  height: 22px;
+  width: auto;
+}
+
+.footer-copy {
+  margin: 0;
+  font-size: 12.5px;
+  color: #9A9388;
+}
+
+.footer-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: 10px 24px;
+  gap: 10px 26px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.footer-nav a {
+  color: #D9D3C7;
+  transition: color 150ms ease;
+}
+
+.footer-nav a:hover {
+  color: var(--accent-amber);
+}
+
+.footer-socials {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-social-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #242320;
+  border: 1px solid #32302B;
+  color: #E8E2D6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.footer-social-btn:hover {
+  background: #2E2C28;
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+}
+
+@media (max-width: 900px) {
+  .footer-inner {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+  .footer-nav {
+    justify-content: flex-start;
+  }
 }
 
 /* Scroll Fade-In */

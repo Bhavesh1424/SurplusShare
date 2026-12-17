@@ -487,16 +487,27 @@ section[id] {
 }
 
 .step-card {
-  background: var(--bg-ivory);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  padding: 26px 24px;
-  transition: transform 200ms ease, box-shadow 200ms ease;
+  box-sizing: border-box;
+  background: rgba(250, 247, 240, 0.72);
+  border: 1px solid #FFFFFF;
+  box-shadow: 12px 17px 51px rgba(36, 34, 31, 0.14);
+  backdrop-filter: blur(6px);
+  border-radius: 17px;
+  padding: 28px 24px;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.5s;
 }
 
-.step-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-card);
+.step-card:hover,
+.step-card.reveal.is-visible:hover {
+  border: 1px solid var(--ink);
+  transform: scale(1.05);
+}
+
+.step-card:active,
+.step-card.reveal.is-visible:active {
+  transform: scale(0.95) rotateZ(1.7deg);
 }
 
 .step-num {
@@ -704,7 +715,11 @@ section[id] {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
-  .step-card, .role-card, .btn { transition: none; transform: none !important; }
+  .step-card,
+  .step-card.reveal.is-visible:hover,
+  .step-card.reveal.is-visible:active,
+  .role-card,
+  .btn { transition: none; transform: none !important; }
 }
 
 /* Auth, Forms, Flash Messages & Role Dashboards */

@@ -142,3 +142,49 @@ def test_https_email_providers_brevo_and_resend(monkeypatch):
     assert captured[0]["body"]["to"] == ["ngo@example.com"]
 
 
+def test_pwa_manifest_service_worker_icons_and_offline(monkeypatch):
+    app = create_app({"TESTING": True})
+
+    import auth as auth_module
+    monkeypatch.setattr(
+        auth_module,
+        "get_db",
+        lambda: (_ for _ in ()).throw(AssertionError("PWA shell endpoints must not query DB")),
+    )
+
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["user_id"] = 1
+
+    manifest_resp = client.get("/manifest.webmanifest")
+    assert manifest_resp.status_code == 200
+    assert "application/manifest+json" in manifest_resp.content_type
+    manifest = manifest_resp.get_json()
+    assert manifest["short_name"] == "SurplusShare"
+    assert manifest["display"] == "standalone"
+    assert manifest["start_url"] == "/"
+    assert {icon["sizes"] for icon in manifest["icons"]} == {"192x192", "512x512"}
+
+    sw_resp = client.get("/sw.js")
+    assert sw_resp.status_code == 200
+    assert sw_resp.headers.get("Service-Worker-Allowed") == "/"
+    assert b"surplusshare-pwa" in sw_resp.data
+
+    offline_resp = client.get("/offline")
+    assert offline_resp.status_code == 200
+    assert b"offline" in offline_resp.data.lower()
+
+    for size in (192, 512):
+        icon_resp = client.get(f"/static/img/icon-{size}.png")
+        assert icon_resp.status_code == 200
+        assert icon_resp.data.startswith(b"\x89PNG\r\n\x1a\n")
+
+    with client.session_transaction() as sess:
+        sess.clear()
+    home_resp = client.get("/")
+    assert home_resp.status_code == 200
+    assert b'rel="manifest"' in home_resp.data
+    assert b"js/pwa.js?v=" in home_resp.data
+
+
+

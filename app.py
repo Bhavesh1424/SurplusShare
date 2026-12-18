@@ -13,7 +13,7 @@ except LookupError:
             return codecs.lookup("ascii")
         return None
     codecs.register(_fallback_idna_search)
-from flask import Flask, flash, g, jsonify, redirect, render_template, url_for
+from flask import Flask, Response, flash, g, jsonify, redirect, render_template, send_from_directory, url_for
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -136,6 +136,50 @@ def create_app(test_config=None):
     @app.route("/health")
     def health():
         return jsonify({"status": "ok"}), 200
+
+    @app.route("/manifest.webmanifest")
+    def manifest():
+        payload = {
+            "id": "/",
+            "name": "SurplusShare — Food Rescue Network",
+            "short_name": "SurplusShare",
+            "description": "Don't waste it. Share it. Connect surplus cooked food with verified NGOs and shelters.",
+            "start_url": "/",
+            "scope": "/",
+            "display": "standalone",
+            "orientation": "any",
+            "background_color": "#F5F1E7",
+            "theme_color": "#163B28",
+            "icons": [
+                {
+                    "src": url_for("static", filename="img/icon-192.png"),
+                    "sizes": "192x192",
+                    "type": "image/png",
+                    "purpose": "any maskable",
+                },
+                {
+                    "src": url_for("static", filename="img/icon-512.png"),
+                    "sizes": "512x512",
+                    "type": "image/png",
+                    "purpose": "any maskable",
+                },
+            ],
+        }
+        resp = jsonify(payload)
+        resp.mimetype = "application/manifest+json"
+        resp.headers["Cache-Control"] = "public, max-age=3600"
+        return resp
+
+    @app.route("/sw.js")
+    def service_worker():
+        resp = send_from_directory(static_root / "js", "sw.js", mimetype="application/javascript")
+        resp.headers["Cache-Control"] = "no-cache"
+        resp.headers["Service-Worker-Allowed"] = "/"
+        return resp
+
+    @app.route("/offline")
+    def offline():
+        return render_template("offline.html")
 
     @app.route("/")
     def home():

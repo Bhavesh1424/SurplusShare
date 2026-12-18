@@ -1932,3 +1932,23 @@ section[id] {
   transform: scale(0.86);
 }
 
+.footer-install-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--accent-amber);
+  border: 1px solid var(--accent-amber);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.footer-install-btn:hover {
+  background: #DF9112;
+  transform: translateY(-1px);
+}
+
+

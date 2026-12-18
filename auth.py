@@ -38,7 +38,7 @@ def role_home_endpoint(role):
 @bp.before_app_request
 def load_logged_in_user():
     """Load the active authenticated user onto g.user before each dynamic request."""
-    if request.endpoint in ("static", "health"):
+    if request.endpoint in ("static", "health", "manifest", "service_worker", "offline"):
         g.user = None
         return
 

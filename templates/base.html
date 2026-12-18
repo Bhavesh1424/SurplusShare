@@ -83,6 +83,6 @@
   {% include "partials/footer.html" %}
 
   <script src="{{ url_for('static', filename='js/page-transition.js') }}" defer></script>
-  {% block scripts %}{% endblock %}
+  <div id="page-scripts">{% block scripts %}{% endblock %}</div>
 </body>
 </html>

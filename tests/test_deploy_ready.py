@@ -62,5 +62,12 @@ def test_static_request_skips_user_db_lookup(monkeypatch):
     assert resp.status_code == 200
     resp_static = client.get("/static/js/page-transition.js")
     assert resp_static.status_code == 200
+    assert b"SurplusShare-SoftNav" in resp_static.data
     assert called["count"] == 0
+
+    with client.session_transaction() as sess:
+        sess.clear()
+    resp_home = client.get("/")
+    assert resp_home.status_code == 200
+    assert b'id="page-scripts"' in resp_home.data
 

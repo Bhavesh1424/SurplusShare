@@ -32,6 +32,8 @@
 
   if (document.querySelectorAll('[data-expiry]').length || document.getElementById('board-grid')) {
     updateTimers();
-    setInterval(updateTimers, 1000);
+    if (!window.__surplusCountdownInterval) {
+      window.__surplusCountdownInterval = setInterval(updateTimers, 1000);
+    }
   }
 })();

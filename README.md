@@ -120,3 +120,30 @@ All seeded demo donor and receiver accounts use password **`DemoUser@123`**:
    - **Health Check Path:** `/health`
 3. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DB`, `MYSQL_SSL=true`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in Render's Environment variables.
 
+---
+
+## Running with Docker
+
+### Full Stack (App + MySQL 8.4)
+```powershell
+docker compose up --build
+```
+Open **http://localhost:8000** in your browser. MySQL data persists in the `mysql_data` Docker volume, and the app automatically creates tables, the initial admin account, and demo listings on first boot.
+
+### App Container Only (connecting to Aiven / external MySQL)
+```powershell
+docker build -t surplusshare .
+docker run -p 8000:8000 `
+  -e SECRET_KEY="replace-with-random-secret" `
+  -e MYSQL_HOST="your-mysql-host" `
+  -e MYSQL_PORT="26131" `
+  -e MYSQL_USER="avnadmin" `
+  -e MYSQL_PASSWORD="your-password" `
+  -e MYSQL_DB="defaultdb" `
+  -e MYSQL_SSL="true" `
+  -e ADMIN_EMAIL="admin@surplusshare.local" `
+  -e ADMIN_PASSWORD="ChangeMeAdmin123!" `
+  surplusshare
+```
+
+

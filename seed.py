@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import time
 from datetime import timedelta
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash
@@ -310,6 +311,22 @@ def seed_demo_data(conn, current_time=None):
     return inserted
 
 
+def _wait_for_db(max_attempts=10, delay_seconds=2):
+    """Wait briefly for MySQL to become reachable during container startup."""
+    app = create_app()
+    with app.app_context():
+        for attempt in range(1, max_attempts + 1):
+            try:
+                conn = create_connection(include_db=False)
+                conn.close()
+                return
+            except Exception as exc:
+                if attempt == max_attempts:
+                    raise
+                print(f"Waiting for MySQL ({attempt}/{max_attempts}): {exc}")
+                time.sleep(delay_seconds)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Initialize SurplusShare database and seed accounts.")
     parser.add_argument("--demo", action="store_true", help="Also seed realistic demo donors, NGOs, and listings.")
@@ -321,6 +338,7 @@ def main():
     args = parser.parse_args()
 
     if args.bootstrap:
+        _wait_for_db()
         seed_admin(update_existing=False, fail_on_missing_password=False)
         seed_on_boot = os.getenv("SEED_DEMO_ON_BOOT", "false").strip().lower() in ("1", "true", "yes")
         if seed_on_boot:

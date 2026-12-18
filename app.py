@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import threading
 import time
 from flask import Flask, flash, g, jsonify, redirect, render_template, url_for
@@ -88,6 +89,25 @@ def create_app(test_config=None):
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     csrf.init_app(app)
     app.teardown_appcontext(close_db)
+
+    static_versions = {}
+    static_root = Path(app.static_folder or "static")
+
+    @app.url_defaults
+    def _version_static_assets(endpoint, values):
+        if endpoint != "static":
+            return
+        filename = values.get("filename")
+        if not filename or "v" in values:
+            return
+        ver = static_versions.get(filename)
+        if ver is None:
+            try:
+                ver = str(int((static_root / filename).stat().st_mtime))
+            except OSError:
+                ver = "1"
+            static_versions[filename] = ver
+        values["v"] = ver
     app.register_blueprint(auth_bp)
     app.register_blueprint(listings_bp)
     app.register_blueprint(admin_bp)

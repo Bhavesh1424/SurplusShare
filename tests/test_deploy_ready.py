@@ -73,5 +73,6 @@ def test_static_request_skips_user_db_lookup(monkeypatch):
     resp_home = client.get("/")
     assert resp_home.status_code == 200
     assert b'id="page-scripts"' in resp_home.data
-    assert b"js/pointer.js" in resp_home.data
+    assert b"js/pointer.js?v=" in resp_home.data
+    assert b"css/site.css?v=" in resp_home.data
 

@@ -1,10 +1,11 @@
 (function () {
   'use strict';
 
-  var isFinePointer =
-    window.matchMedia('(pointer: fine)').matches &&
-    !window.matchMedia('(hover: none)').matches;
-  if (!isFinePointer) return;
+  var supportsFinePointer =
+    window.matchMedia('(any-pointer: fine)').matches ||
+    window.matchMedia('(pointer: fine)').matches ||
+    !('ontouchstart' in window);
+  if (!supportsFinePointer) return;
 
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -12,6 +13,15 @@
   pointerEl.id = 'ss-custom-pointer';
   pointerEl.className = 'ss-pointer';
   pointerEl.setAttribute('aria-hidden', 'true');
+  // Apply critical fixed positioning inline so the pointer never enters document flow.
+  pointerEl.style.position = 'fixed';
+  pointerEl.style.top = '0';
+  pointerEl.style.left = '0';
+  pointerEl.style.width = '24px';
+  pointerEl.style.height = '24px';
+  pointerEl.style.pointerEvents = 'none';
+  pointerEl.style.zIndex = '2147483647';
+  pointerEl.style.opacity = '0';
   pointerEl.innerHTML =
     '<svg class="ss-pointer__svg" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
     '<path d="M3.5 2.5L20.5 10.2L12.6 12.7L9.8 20.6L3.5 2.5Z" fill="#0B0B0B" stroke="#F5F1E7" stroke-width="1.35" stroke-linejoin="round"/>' +
@@ -31,6 +41,7 @@
       visible = true;
       document.documentElement.classList.add('has-custom-pointer');
       pointerEl.classList.add('is-visible');
+      pointerEl.style.opacity = '1';
     }
   }
 
@@ -38,6 +49,7 @@
     if (visible) {
       visible = false;
       pointerEl.classList.remove('is-visible', 'is-hovering', 'is-pressed');
+      pointerEl.style.opacity = '0';
     }
   }
 
@@ -55,29 +67,28 @@
     }
   }
 
-  document.addEventListener(
-    'pointermove',
-    function (e) {
-      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') {
-        hidePointer();
-        return;
-      }
-      targetX = e.clientX;
-      targetY = e.clientY;
-      showPointer();
-      updateInteractiveState(e.target);
-      if (!rafPending) {
-        rafPending = true;
-        requestAnimationFrame(renderPosition);
-      }
-    },
-    { passive: true }
-  );
+  function handleMove(e) {
+    if (e.pointerType === 'touch') {
+      hidePointer();
+      return;
+    }
+    targetX = e.clientX;
+    targetY = e.clientY;
+    showPointer();
+    updateInteractiveState(e.target);
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(renderPosition);
+    }
+  }
+
+  document.addEventListener('pointermove', handleMove, { passive: true });
+  document.addEventListener('mousemove', handleMove, { passive: true });
 
   document.addEventListener(
     'pointerdown',
     function (e) {
-      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      if (e.pointerType === 'touch') return;
       targetX = e.clientX;
       targetY = e.clientY;
       showPointer();

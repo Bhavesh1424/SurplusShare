@@ -1,9 +1,15 @@
 from pathlib import Path
+import queue
 import re
 import ssl
+import threading
 import pymysql
 from pymysql.cursors import DictCursor
 from flask import current_app, g
+
+_POOL_LOCK = threading.Lock()
+_POOL_KEY = None
+_CONN_POOL = queue.LifoQueue(maxsize=6)
 
 
 def _build_ssl_config():
@@ -22,6 +28,36 @@ def _build_ssl_config():
     if current_app.config.get("MYSQL_SSL_VERIFY"):
         return ssl.create_default_context()
     return {}
+
+
+def _current_pool_key():
+    return (
+        current_app.config["MYSQL_HOST"],
+        current_app.config["MYSQL_PORT"],
+        current_app.config["MYSQL_USER"],
+        current_app.config["MYSQL_PASSWORD"],
+        current_app.config["MYSQL_DB"],
+        bool(current_app.config.get("MYSQL_SSL")),
+        current_app.config.get("MYSQL_SSL_CA", ""),
+        current_app.config.get("MYSQL_SSL_CA_PEM", ""),
+        bool(current_app.config.get("MYSQL_SSL_VERIFY")),
+    )
+
+
+def _reset_pool_if_needed(pool_key):
+    global _POOL_KEY
+    with _POOL_LOCK:
+        if _POOL_KEY != pool_key:
+            while True:
+                try:
+                    stale = _CONN_POOL.get_nowait()
+                    try:
+                        stale.close()
+                    except Exception:
+                        pass
+                except queue.Empty:
+                    break
+            _POOL_KEY = pool_key
 
 
 def create_connection(include_db=True):
@@ -44,17 +80,61 @@ def create_connection(include_db=True):
 
 
 def get_db():
-    """Return the per-request database connection, opening one if needed."""
-    if "db" not in g:
+    """Return a per-request database connection, reusing a pooled TLS connection when possible."""
+    if "db" in g:
+        return g.db
+
+    if current_app.config.get("TESTING"):
         g.db = create_connection(include_db=True)
+        g._db_pooled = False
+        return g.db
+
+    pool_key = _current_pool_key()
+    _reset_pool_if_needed(pool_key)
+
+    conn = None
+    while True:
+        try:
+            candidate = _CONN_POOL.get_nowait()
+        except queue.Empty:
+            break
+        try:
+            candidate.ping(reconnect=True)
+            conn = candidate
+            break
+        except Exception:
+            try:
+                candidate.close()
+            except Exception:
+                pass
+
+    if conn is None:
+        conn = create_connection(include_db=True)
+
+    g.db = conn
+    g._db_pooled = True
     return g.db
 
 
 def close_db(exception=None):
-    """Close the per-request database connection on teardown."""
+    """Return a pooled connection cleanly or close unpooled connections on teardown."""
     db = g.pop("db", None)
-    if db is not None:
+    pooled = g.pop("_db_pooled", False)
+    if db is None:
+        return
+
+    if pooled and exception is None:
+        try:
+            db.rollback()
+            _CONN_POOL.put_nowait(db)
+            return
+        except Exception:
+            pass
+
+    try:
         db.close()
+    except Exception:
+        pass
 
 
 def apply_schema(schema_path="schema.sql"):

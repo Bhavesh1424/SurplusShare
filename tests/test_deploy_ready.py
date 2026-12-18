@@ -41,3 +41,26 @@ def test_build_ssl_config_modes():
     )
     with app_verify.app_context():
         assert isinstance(db_module._build_ssl_config(), ssl.SSLContext)
+
+
+def test_static_request_skips_user_db_lookup(monkeypatch):
+    app = create_app({"TESTING": True})
+    called = {"count": 0}
+
+    def fail_if_called():
+        called["count"] += 1
+        raise AssertionError("Static requests should not open a DB connection")
+
+    import auth as auth_module
+    monkeypatch.setattr(auth_module, "get_db", fail_if_called)
+
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["user_id"] = 1
+
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    resp_static = client.get("/static/js/page-transition.js")
+    assert resp_static.status_code == 200
+    assert called["count"] == 0
+

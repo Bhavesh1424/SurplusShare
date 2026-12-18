@@ -14,6 +14,35 @@ from listings import bp as listings_bp, expire_stale_listings
 from time_utils import now_ist, to_ist_iso
 
 csrf = CSRFProtect()
+_STATS_LOCK = threading.Lock()
+_STATS_CACHE = {"expires_at": 0.0, "data": None}
+_STATS_TTL_SECONDS = 30.0
+
+
+def _get_impact_stats_cached(app, run_expiry=False):
+    """Return impact stats with a short in-memory TTL cache in production."""
+    if app.config.get("TESTING"):
+        db = get_db()
+        now = now_ist()
+        if run_expiry:
+            expire_stale_listings(db, now)
+        return compute_impact_stats(db, now)
+
+    now_mono = time.monotonic()
+    with _STATS_LOCK:
+        if _STATS_CACHE["data"] is not None and now_mono < _STATS_CACHE["expires_at"]:
+            return _STATS_CACHE["data"]
+
+    db = get_db()
+    now = now_ist()
+    if run_expiry:
+        expire_stale_listings(db, now)
+    stats = compute_impact_stats(db, now)
+
+    with _STATS_LOCK:
+        _STATS_CACHE["data"] = stats
+        _STATS_CACHE["expires_at"] = time.monotonic() + _STATS_TTL_SECONDS
+    return stats
 
 
 def _start_expiry_scheduler(app):
@@ -24,13 +53,21 @@ def _start_expiry_scheduler(app):
         return
 
     def worker():
+        first_run = True
         while True:
-            time.sleep(60)
+            if not first_run:
+                time.sleep(60)
+            first_run = False
             try:
                 with app.app_context():
                     conn = create_connection(include_db=True)
                     try:
-                        expire_stale_listings(conn)
+                        now = now_ist()
+                        expire_stale_listings(conn, now)
+                        stats = compute_impact_stats(conn, now)
+                        with _STATS_LOCK:
+                            _STATS_CACHE["data"] = stats
+                            _STATS_CACHE["expires_at"] = time.monotonic() + _STATS_TTL_SECONDS
                     finally:
                         conn.close()
             except Exception:
@@ -82,18 +119,14 @@ def create_app(test_config=None):
             "verified_ngos": 0,
         }
         try:
-            db = get_db()
-            stats = compute_impact_stats(db, now_ist())
+            stats = _get_impact_stats_cached(app, run_expiry=False)
         except Exception:
             pass
         return render_template("how-it-works.html", stats=stats)
 
     @app.route("/impact")
     def impact_dashboard():
-        db = get_db()
-        now = now_ist()
-        expire_stale_listings(db, now)
-        stats = compute_impact_stats(db, now)
+        stats = _get_impact_stats_cached(app, run_expiry=True)
         return render_template("impact.html", stats=stats)
 
     @app.route("/contact")

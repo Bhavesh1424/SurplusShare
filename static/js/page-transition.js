@@ -3,6 +3,47 @@
 
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var mainEl = document.querySelector('main');
+  var prefetched = Object.create(null);
+
+  function prefetchUrl(url) {
+    if (!url || prefetched[url]) return;
+    prefetched[url] = true;
+    var linkTag = document.createElement('link');
+    linkTag.rel = 'prefetch';
+    linkTag.as = 'document';
+    linkTag.href = url;
+    document.head.appendChild(linkTag);
+  }
+
+  function resolveInternalLink(link) {
+    if (!link) return null;
+    var href = link.getAttribute('href');
+    if (!href || href.startsWith('mailto:') || href.startsWith('tel:') || link.target === '_blank') {
+      return null;
+    }
+    try {
+      var targetUrl = new URL(link.href, window.location.href);
+      if (targetUrl.origin !== window.location.origin) return null;
+      return targetUrl;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  // Warm the next section as soon as the pointer hovers or touches a navbar/footer link.
+  function handlePrefetchIntent(e) {
+    var link = e.target.closest('header.site-header a, nav.footer-nav a');
+    var targetUrl = resolveInternalLink(link);
+    if (!targetUrl) return;
+    if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) {
+      return;
+    }
+    prefetchUrl(targetUrl.href);
+  }
+
+  document.addEventListener('pointerenter', handlePrefetchIntent, true);
+  document.addEventListener('touchstart', handlePrefetchIntent, { passive: true, capture: true });
+
   if (!mainEl || reducedMotion || typeof mainEl.animate !== 'function') return;
 
   function dissolveIn() {
@@ -10,7 +51,7 @@
     mainEl.style.opacity = '';
     mainEl.animate(
       [{ opacity: 0 }, { opacity: 1 }],
-      { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
+      { duration: 190, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
     );
   }
 
@@ -28,23 +69,8 @@
     }
 
     var link = e.target.closest('header.site-header a, nav.footer-nav a');
-    if (!link) return;
-
-    var href = link.getAttribute('href');
-    if (!href || href.startsWith('mailto:') || href.startsWith('tel:') || link.target === '_blank') {
-      return;
-    }
-
-    var targetUrl;
-    try {
-      targetUrl = new URL(link.href, window.location.href);
-    } catch (err) {
-      return;
-    }
-
-    if (targetUrl.origin !== window.location.origin) {
-      return;
-    }
+    var targetUrl = resolveInternalLink(link);
+    if (!targetUrl) return;
 
     // Same page hash scroll with quick dissolve
     if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) {
@@ -54,7 +80,7 @@
           e.preventDefault();
           var outAnim = mainEl.animate(
             [{ opacity: 1 }, { opacity: 0 }],
-            { duration: 150, easing: 'ease-out', fill: 'forwards' }
+            { duration: 110, easing: 'ease-out', fill: 'forwards' }
           );
           outAnim.onfinish = function () {
             targetEl.scrollIntoView({ behavior: 'auto' });
@@ -65,7 +91,7 @@
       return;
     }
 
-    // Cross-page navigation: consistent dissolve-out before loading next section
+    // Cross-page navigation: fast dissolve-out before loading next section
     e.preventDefault();
     var navigated = false;
     function go() {
@@ -77,9 +103,9 @@
     mainEl.getAnimations().forEach(function (a) { a.cancel(); });
     var leaveAnim = mainEl.animate(
       [{ opacity: 1 }, { opacity: 0 }],
-      { duration: 200, easing: 'ease-out', fill: 'forwards' }
+      { duration: 120, easing: 'ease-out', fill: 'forwards' }
     );
     leaveAnim.onfinish = go;
-    setTimeout(go, 230);
+    setTimeout(go, 140);
   });
 })();

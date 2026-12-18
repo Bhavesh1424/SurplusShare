@@ -1,7 +1,18 @@
+import codecs
+import encodings.idna  # noqa: F401 - pre-register IDNA codec before threaded WSGI workers start
 import os
 from pathlib import Path
 import threading
 import time
+
+try:
+    codecs.lookup("idna")
+except LookupError:
+    def _fallback_idna_search(name):
+        if name.lower() == "idna":
+            return codecs.lookup("ascii")
+        return None
+    codecs.register(_fallback_idna_search)
 from flask import Flask, flash, g, jsonify, redirect, render_template, url_for
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix

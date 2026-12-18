@@ -1889,3 +1889,42 @@ section[id] {
     padding-top: 28px;
   }
 }
+
+/* Custom Black Pointer (Desktop fine pointer) */
+@media (pointer: fine) and (hover: hover) {
+  html.has-custom-pointer,
+  html.has-custom-pointer * {
+    cursor: none !important;
+  }
+}
+
+.ss-pointer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 99999;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.16s ease;
+}
+
+.ss-pointer.is-visible {
+  opacity: 1;
+}
+
+.ss-pointer__svg {
+  display: block;
+  transform-origin: 3.5px 2.5px;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.24));
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ss-pointer.is-hovering .ss-pointer__svg {
+  transform: scale(1.14);
+}
+
+.ss-pointer.is-pressed .ss-pointer__svg {
+  transform: scale(0.86);
+}
+

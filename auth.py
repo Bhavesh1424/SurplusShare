@@ -290,7 +290,10 @@ def forgot_password():
             token = _build_reset_token(user)
             reset_url = url_for("auth.reset_password", token=token, _external=True)
             notify_password_reset(user, reset_url)
-            if current_app.debug and not current_app.config.get("SMTP_HOST"):
+            has_mail = any(
+                current_app.config.get(k) for k in ("BREVO_API_KEY", "RESEND_API_KEY", "SMTP_HOST")
+            )
+            if current_app.debug and not has_mail:
                 dev_reset_url = reset_url
 
         flash(

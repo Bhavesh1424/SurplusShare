@@ -75,6 +75,9 @@ class Config:
     SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
     SMTP_FROM = os.getenv("SMTP_FROM", "noreply@surplusshare.local")
     SMTP_USE_TLS = _as_bool(os.getenv("SMTP_USE_TLS"), True)
+    BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
+    RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
+    MAIL_SENDER_NAME = os.getenv("MAIL_SENDER_NAME", "SurplusShare")
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

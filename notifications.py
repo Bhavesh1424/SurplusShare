@@ -1,22 +1,109 @@
+import json
 import logging
 import smtplib
 import threading
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 from flask import current_app
 
 logger = logging.getLogger("surplusshare.mail")
 
 
+def _sender_email(cfg):
+    return (cfg.get("SMTP_FROM") or cfg.get("SMTP_USER") or "noreply@surplusshare.local").strip()
+
+
+def _deliver_brevo(cfg, to_email, subject, body):
+    """Send an email over HTTPS using Brevo API v3 (works on Render Free tier)."""
+    api_key = (cfg.get("BREVO_API_KEY") or "").strip()
+    if not api_key:
+        return False
+
+    payload = json.dumps(
+        {
+            "sender": {
+                "name": cfg.get("MAIL_SENDER_NAME") or "SurplusShare",
+                "email": _sender_email(cfg),
+            },
+            "to": [{"email": to_email}],
+            "subject": subject,
+            "textContent": body,
+        }
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=payload,
+        method="POST",
+        headers={
+            "accept": "application/json",
+            "content-type": "application/json",
+            "api-key": api_key,
+            "User-Agent": "SurplusShare/1.0",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return 200 <= resp.status < 300
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="ignore")
+        logger.warning("Brevo API delivery failed: to=%s status=%s body=%s", to_email, exc.code, err_body)
+        return False
+    except Exception as exc:
+        logger.warning("Brevo API delivery failed: to=%s error=%s", to_email, exc)
+        return False
+
+
+def _deliver_resend(cfg, to_email, subject, body):
+    """Send an email over HTTPS using Resend API (works on Render Free tier)."""
+    api_key = (cfg.get("RESEND_API_KEY") or "").strip()
+    if not api_key:
+        return False
+
+    sender_name = cfg.get("MAIL_SENDER_NAME") or "SurplusShare"
+    sender_email = _sender_email(cfg)
+    payload = json.dumps(
+        {
+            "from": f"{sender_name} <{sender_email}>",
+            "to": [to_email],
+            "subject": subject,
+            "text": body,
+        }
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=payload,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "SurplusShare/1.0",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return 200 <= resp.status < 300
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="ignore")
+        logger.warning("Resend API delivery failed: to=%s status=%s body=%s", to_email, exc.code, err_body)
+        return False
+    except Exception as exc:
+        logger.warning("Resend API delivery failed: to=%s error=%s", to_email, exc)
+        return False
+
+
 def _deliver_smtp(cfg, to_email, subject, body):
     """Send a plain-text email via SMTP, logging failures without raising."""
     host = cfg.get("SMTP_HOST")
     if not host:
-        logger.info("Email skipped (SMTP_HOST not configured): to=%s subject=%r", to_email, subject)
+        logger.info("Email skipped (no mail transport configured): to=%s subject=%r", to_email, subject)
         return False
 
     msg = EmailMessage()
     msg["Subject"] = subject
-    msg["From"] = cfg.get("SMTP_FROM") or cfg.get("SMTP_USER") or "noreply@surplusshare.local"
+    msg["From"] = _sender_email(cfg)
     msg["To"] = to_email
     msg.set_content(body)
 
@@ -35,6 +122,15 @@ def _deliver_smtp(cfg, to_email, subject, body):
         return False
 
 
+def _deliver_email(cfg, to_email, subject, body):
+    """Route email delivery via Brevo HTTPS, Resend HTTPS, or SMTP fallback."""
+    if (cfg.get("BREVO_API_KEY") or "").strip():
+        return _deliver_brevo(cfg, to_email, subject, body)
+    if (cfg.get("RESEND_API_KEY") or "").strip():
+        return _deliver_resend(cfg, to_email, subject, body)
+    return _deliver_smtp(cfg, to_email, subject, body)
+
+
 def send_email_async(to_email, subject, body):
     """Dispatch an email notification asynchronously so requests never block or fail."""
     if not to_email:
@@ -46,17 +142,20 @@ def send_email_async(to_email, subject, body):
         "SMTP_PASSWORD": current_app.config.get("SMTP_PASSWORD", ""),
         "SMTP_FROM": current_app.config.get("SMTP_FROM", "noreply@surplusshare.local"),
         "SMTP_USE_TLS": current_app.config.get("SMTP_USE_TLS", True),
+        "BREVO_API_KEY": current_app.config.get("BREVO_API_KEY", ""),
+        "RESEND_API_KEY": current_app.config.get("RESEND_API_KEY", ""),
+        "MAIL_SENDER_NAME": current_app.config.get("MAIL_SENDER_NAME", "SurplusShare"),
     }
 
     if current_app.config.get("TESTING"):
-        _deliver_smtp(cfg, to_email, subject, body)
+        _deliver_email(cfg, to_email, subject, body)
         return
 
     thread = threading.Thread(
-        target=_deliver_smtp,
+        target=_deliver_email,
         args=(cfg, to_email, subject, body),
         daemon=True,
-        name="smtp-notify",
+        name="mail-notify",
     )
     thread.start()
 

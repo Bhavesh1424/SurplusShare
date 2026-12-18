@@ -76,3 +76,69 @@ def test_static_request_skips_user_db_lookup(monkeypatch):
     assert b"js/pointer.js?v=" in resp_home.data
     assert b"css/site.css?v=" in resp_home.data
 
+
+def test_https_email_providers_brevo_and_resend(monkeypatch):
+    import json
+    import notifications as notif_module
+
+    captured = []
+
+    class FakeResp:
+        status = 201
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+    def fake_urlopen(req, timeout=10):
+        captured.append(
+            {
+                "url": req.full_url,
+                "headers": {k.lower(): v for k, v in req.header_items()},
+                "body": json.loads(req.data.decode("utf-8")),
+            }
+        )
+        return FakeResp()
+
+    monkeypatch.setattr(notif_module.urllib.request, "urlopen", fake_urlopen)
+
+    app = create_app(
+        {
+            "TESTING": True,
+            "BREVO_API_KEY": "xkeysib-test-key",
+            "RESEND_API_KEY": "",
+            "SMTP_FROM": "sender@example.com",
+            "MAIL_SENDER_NAME": "SurplusShare",
+        }
+    )
+    with app.app_context():
+        notif_module.send_email_async("donor@example.com", "Claimed!", "Body text")
+
+    assert len(captured) == 1
+    assert captured[0]["url"] == "https://api.brevo.com/v3/smtp/email"
+    assert captured[0]["headers"]["api-key"] == "xkeysib-test-key"
+    assert captured[0]["body"]["sender"]["email"] == "sender@example.com"
+    assert captured[0]["body"]["to"] == [{"email": "donor@example.com"}]
+    assert captured[0]["body"]["textContent"] == "Body text"
+
+    captured.clear()
+    app_resend = create_app(
+        {
+            "TESTING": True,
+            "BREVO_API_KEY": "",
+            "RESEND_API_KEY": "re_test_key",
+            "SMTP_FROM": "onboarding@resend.dev",
+            "MAIL_SENDER_NAME": "SurplusShare",
+        }
+    )
+    with app_resend.app_context():
+        notif_module.send_email_async("ngo@example.com", "Reset", "Reset link")
+
+    assert len(captured) == 1
+    assert captured[0]["url"] == "https://api.resend.com/emails"
+    assert captured[0]["headers"]["authorization"] == "Bearer re_test_key"
+    assert captured[0]["body"]["to"] == ["ngo@example.com"]
+
+

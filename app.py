@@ -1,8 +1,9 @@
 import os
 import threading
 import time
-from flask import Flask, flash, g, redirect, render_template, url_for
+from flask import Flask, flash, g, jsonify, redirect, render_template, url_for
 from flask_wtf.csrf import CSRFError, CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from admin import bp as admin_bp
 from auth import bp as auth_bp, login_required, role_home_endpoint, role_required
@@ -47,6 +48,7 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     csrf.init_app(app)
     app.teardown_appcontext(close_db)
     app.register_blueprint(auth_bp)
@@ -62,6 +64,10 @@ def create_app(test_config=None):
             print(f"Expired {count} listing(s).")
         finally:
             conn.close()
+
+    @app.route("/health")
+    def health():
+        return jsonify({"status": "ok"}), 200
 
     @app.route("/")
     def home():

@@ -108,3 +108,15 @@ All seeded demo donor and receiver accounts use password **`DemoUser@123`**:
 ```powershell
 .venv\Scripts\python.exe -m pytest -v
 ```
+
+---
+
+## Deploying to Render + Cloud MySQL
+
+1. Create a free MySQL database on **Aiven** or **TiDB Cloud** and copy the Host, Port, User, Password, and Database name.
+2. In **Render**, choose **New → Blueprint** (uses `render.yaml`) and connect this GitHub repository, OR create a **Web Service** with:
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `python seed.py --bootstrap && gunicorn app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT`
+   - **Health Check Path:** `/health`
+3. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DB`, `MYSQL_SSL=true`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in Render's Environment variables.
+

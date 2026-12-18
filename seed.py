@@ -12,20 +12,24 @@ from time_utils import now_ist
 DEMO_PASSWORD = "DemoUser@123"
 
 
-def seed_admin():
+def seed_admin(update_existing=True, fail_on_missing_password=True):
     """Initialize schema.sql and ensure the initial admin account exists."""
     load_dotenv()
     admin_name = os.getenv("ADMIN_NAME", "SurplusShare Admin").strip()
     admin_email = os.getenv("ADMIN_EMAIL", "admin@surplusshare.local").strip().lower()
     admin_password = os.getenv("ADMIN_PASSWORD", "")
 
-    if not admin_password or len(admin_password) < 8:
+    has_valid_pw = bool(admin_password and len(admin_password) >= 8)
+    if not has_valid_pw and fail_on_missing_password:
         print("Error: Set ADMIN_PASSWORD (at least 8 characters) in .env before running seed.py.")
         sys.exit(1)
 
     app = create_app()
     with app.app_context():
         apply_schema("schema.sql")
+        if not has_valid_pw:
+            print("Schema initialized; skipped admin creation (ADMIN_PASSWORD unset or < 8 chars).")
+            return
         conn = create_connection(include_db=True)
         try:
             with conn.cursor() as cur:
@@ -34,12 +38,15 @@ def seed_admin():
                 pw_hash = generate_password_hash(admin_password)
 
                 if existing:
-                    cur.execute(
-                        "UPDATE users SET name = %s, password_hash = %s, role = 'admin', "
-                        "is_verified = TRUE, is_active = TRUE WHERE id = %s",
-                        (admin_name, pw_hash, existing["id"]),
-                    )
-                    print(f"Updated existing admin account: {admin_email}")
+                    if update_existing:
+                        cur.execute(
+                            "UPDATE users SET name = %s, password_hash = %s, role = 'admin', "
+                            "is_verified = TRUE, is_active = TRUE WHERE id = %s",
+                            (admin_name, pw_hash, existing["id"]),
+                        )
+                        print(f"Updated existing admin account: {admin_email}")
+                    else:
+                        print(f"Admin account already exists: {admin_email}")
                 else:
                     cur.execute(
                         "INSERT INTO users (name, email, password_hash, role, organization_name, "
@@ -306,7 +313,30 @@ def seed_demo_data(conn, current_time=None):
 def main():
     parser = argparse.ArgumentParser(description="Initialize SurplusShare database and seed accounts.")
     parser.add_argument("--demo", action="store_true", help="Also seed realistic demo donors, NGOs, and listings.")
+    parser.add_argument(
+        "--bootstrap",
+        action="store_true",
+        help="Production boot mode: apply schema, create admin if missing, and seed demo data once if SEED_DEMO_ON_BOOT=true.",
+    )
     args = parser.parse_args()
+
+    if args.bootstrap:
+        seed_admin(update_existing=False, fail_on_missing_password=False)
+        seed_on_boot = os.getenv("SEED_DEMO_ON_BOOT", "false").strip().lower() in ("1", "true", "yes")
+        if seed_on_boot:
+            app = create_app()
+            with app.app_context():
+                conn = create_connection(include_db=True)
+                try:
+                    with conn.cursor() as cur:
+                        cur.execute("SELECT COUNT(*) AS cnt FROM listings")
+                        count = int((cur.fetchone() or {}).get("cnt") or 0)
+                    if count == 0:
+                        added = seed_demo_data(conn)
+                        print(f"Initial boot demo seed complete ({added} listing(s) added).")
+                finally:
+                    conn.close()
+        return
 
     seed_admin()
     if args.demo:

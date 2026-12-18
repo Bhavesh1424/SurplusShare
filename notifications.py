@@ -108,3 +108,19 @@ def notify_collection_confirmed(donor, listing):
             "— SurplusShare"
         ),
     )
+
+
+def notify_password_reset(user, reset_url):
+    """Email a time-limited password reset link to the user."""
+    send_email_async(
+        user["email"],
+        "SurplusShare: Reset your password",
+        (
+            f"Hello {user['name']},\n\n"
+            "We received a request to reset your SurplusShare password.\n"
+            f"Reset your password using the link below (valid for 30 minutes, single use):\n\n"
+            f"{reset_url}\n\n"
+            "If you did not request this, you can safely ignore this email.\n\n"
+            "— SurplusShare"
+        ),
+    )

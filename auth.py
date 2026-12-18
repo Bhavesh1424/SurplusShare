@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import re
 from functools import wraps
 from flask import (
@@ -11,9 +13,11 @@ from flask import (
     session,
     url_for,
 )
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import get_db
+from notifications import notify_password_reset
 
 bp = Blueprint("auth", __name__)
 
@@ -220,6 +224,119 @@ def login():
         return redirect(url_for(role_home_endpoint(user["role"])))
 
     return render_template("auth/login.html", email=email)
+
+
+def _reset_serializer():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="surplusshare-password-reset")
+
+
+def _password_fingerprint(password_hash):
+    return hashlib.sha256((password_hash or "").encode("utf-8")).hexdigest()[:16]
+
+
+def _build_reset_token(user):
+    return _reset_serializer().dumps({"uid": user["id"], "ph": _password_fingerprint(user["password_hash"])})
+
+
+def _verify_reset_token(token, max_age=1800):
+    try:
+        payload = _reset_serializer().loads(token, max_age=max_age)
+    except (BadSignature, SignatureExpired):
+        return None
+
+    uid = payload.get("uid")
+    ph = payload.get("ph") or ""
+    if not isinstance(uid, int) or not ph:
+        return None
+
+    db = get_db()
+    with db.cursor() as cur:
+        cur.execute(
+            "SELECT id, name, email, password_hash, is_active FROM users WHERE id = %s",
+            (uid,),
+        )
+        user = cur.fetchone()
+
+    if user is None or not user["is_active"]:
+        return None
+    if not hmac.compare_digest(_password_fingerprint(user["password_hash"]), ph):
+        return None
+    return user
+
+
+@bp.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    """Request a 30-minute single-use password reset link."""
+    if g.user is not None:
+        return redirect(url_for(role_home_endpoint(g.user["role"])))
+
+    email = ""
+    dev_reset_url = None
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        if not EMAIL_RE.match(email):
+            flash("Please enter a valid email address.", "error")
+            return render_template("auth/forgot_password.html", email=email, dev_reset_url=None), 400
+
+        db = get_db()
+        with db.cursor() as cur:
+            cur.execute(
+                "SELECT id, name, email, password_hash, is_active FROM users WHERE email = %s",
+                (email,),
+            )
+            user = cur.fetchone()
+
+        if user is not None and user["is_active"]:
+            token = _build_reset_token(user)
+            reset_url = url_for("auth.reset_password", token=token, _external=True)
+            notify_password_reset(user, reset_url)
+            if current_app.debug and not current_app.config.get("SMTP_HOST"):
+                dev_reset_url = reset_url
+
+        flash(
+            "If an active account exists for that email, a password reset link has been sent (valid for 30 minutes).",
+            "info",
+        )
+        return render_template("auth/forgot_password.html", email="", dev_reset_url=dev_reset_url)
+
+    return render_template("auth/forgot_password.html", email=email, dev_reset_url=None)
+
+
+@bp.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    """Set a new password using a valid single-use signed reset token."""
+    if g.user is not None:
+        return redirect(url_for(role_home_endpoint(g.user["role"])))
+
+    user = _verify_reset_token(token)
+    if user is None:
+        flash("This password reset link is invalid or has expired. Please request a new one.", "error")
+        return redirect(url_for("auth.forgot_password"))
+
+    if request.method == "POST":
+        password = request.form.get("password") or ""
+        confirm_password = request.form.get("confirm_password") or ""
+
+        if len(password) < 8:
+            flash("Password must be at least 8 characters long.", "error")
+            return render_template("auth/reset_password.html", token=token, email=user["email"]), 400
+        if password != confirm_password:
+            flash("Passwords do not match.", "error")
+            return render_template("auth/reset_password.html", token=token, email=user["email"]), 400
+
+        pw_hash = generate_password_hash(password)
+        db = get_db()
+        with db.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET password_hash = %s WHERE id = %s",
+                (pw_hash, user["id"]),
+            )
+        db.commit()
+
+        flash("Your password has been updated. Please sign in with your new password.", "success")
+        return redirect(url_for("auth.login"))
+
+    return render_template("auth/reset_password.html", token=token, email=user["email"])
 
 
 @bp.route("/logout", methods=["POST"])

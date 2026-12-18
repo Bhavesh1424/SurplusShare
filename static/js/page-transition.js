@@ -275,7 +275,7 @@
 
   // Hover / touch prefetch for navbar and CTA links.
   function handlePrefetchIntent(e) {
-    var link = e.target.closest('header.site-header a, nav.footer-nav a, .about-actions a, .dash-header a');
+    var link = e.target.closest('header.site-header a, nav.footer-nav a, .about-actions a, .dash-header a, .login-form-card a');
     var targetUrl = resolveInternalLink(link);
     if (!targetUrl) return;
     if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) {
@@ -335,7 +335,7 @@
       return;
     }
 
-    var link = e.target.closest('header.site-header a, nav.footer-nav a, .about-actions a, .dash-header a');
+    var link = e.target.closest('header.site-header a, nav.footer-nav a, .about-actions a, .dash-header a, .login-form-card a');
     var targetUrl = resolveInternalLink(link);
     if (!targetUrl) return;
 
